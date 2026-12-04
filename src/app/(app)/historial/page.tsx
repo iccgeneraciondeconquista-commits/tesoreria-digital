@@ -1,0 +1,76 @@
+import { obtenerSesion } from '@/lib/sesion';
+import { SELECT_MOVIMIENTO } from '@/lib/consultas';
+import { TablaMovimientos } from '@/components/TablaMovimientos';
+import type { Movimiento } from '@/lib/tipos';
+
+type Filtros = { departamento?: string; desde?: string; hasta?: string; tipo?: string };
+
+export default async function Historial({ searchParams }: { searchParams: Promise<Filtros> }) {
+  const f = await searchParams;
+  const { supabase, perfil } = await obtenerSesion();
+  const { data: deps } = await supabase.from('departamentos').select('id, nombre').order('nombre');
+
+  let q = supabase
+    .from('movimientos')
+    .select(SELECT_MOVIMIENTO)
+    .order('fecha', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(300);
+  if (f.departamento) q = q.eq('departamento_id', f.departamento);
+  if (f.desde) q = q.gte('fecha', f.desde);
+  if (f.hasta) q = q.lte('fecha', f.hasta);
+  if (f.tipo) q = q.eq('tipo', f.tipo);
+  const { data: movs } = await q.returns<Movimiento[]>();
+
+  const exportar = new URLSearchParams({ tipo: 'movimientos' });
+  if (f.departamento) exportar.set('departamento', f.departamento);
+  if (f.desde) exportar.set('desde', f.desde);
+  if (f.hasta) exportar.set('hasta', f.hasta);
+  if (f.tipo) exportar.set('tipo_mov', f.tipo);
+
+  return (
+    <>
+      <div className="encabezado">
+        <div>
+          <span className="sub">Todos los movimientos, incluidos los anulados</span>
+          <h1>Historial</h1>
+        </div>
+        <a className="boton secundario" href={`/api/exportar?${exportar.toString()}`}>Exportar (Excel)</a>
+      </div>
+      <form className="tarjeta fila" method="get">
+        <div className="campo">
+          <label htmlFor="departamento">Departamento</label>
+          <select id="departamento" name="departamento" defaultValue={f.departamento ?? ''}>
+            <option value="">Todos</option>
+            {(deps ?? []).map((d) => (
+              <option key={d.id} value={d.id}>{d.nombre}</option>
+            ))}
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor="tipo">Tipo</label>
+          <select id="tipo" name="tipo" defaultValue={f.tipo ?? ''}>
+            <option value="">Todos</option>
+            <option value="ingreso">Ingresos</option>
+            <option value="gasto">Gastos</option>
+            <option value="traslado_entrada">Traslados recibidos</option>
+            <option value="traslado_salida">Traslados enviados</option>
+            <option value="reverso">Anulaciones</option>
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor="desde">Desde</label>
+          <input id="desde" name="desde" type="date" defaultValue={f.desde} />
+        </div>
+        <div className="campo">
+          <label htmlFor="hasta">Hasta</label>
+          <input id="hasta" name="hasta" type="date" defaultValue={f.hasta} />
+        </div>
+        <button className="boton">Filtrar</button>
+      </form>
+      <section className="tarjeta">
+        <TablaMovimientos movimientos={movs ?? []} mostrarDepartamento puedeAnular={perfil.rol === 'tesorero'} />
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,114 @@
+'use client';
+
+import { useActionState, useState } from 'react';
+import { registrarMovimiento } from '@/app/acciones';
+import { Aviso } from '@/components/Aviso';
+import { cop } from '@/lib/formato';
+
+type Dep = { id: number; nombre: string; disponible: number };
+type Cat = { id: number; nombre: string; tipo: string };
+
+const TIPOS = [
+  { v: 'gasto', t: 'Gasto' },
+  { v: 'ingreso', t: 'Ingreso' },
+  { v: 'traslado', t: 'Traslado entre departamentos' },
+  { v: 'saldo_inicial', t: 'Saldo inicial' },
+  { v: 'ajuste_entrada', t: 'Ajuste a favor' },
+  { v: 'ajuste_salida', t: 'Ajuste en contra' },
+];
+
+export function FormMovimiento({ departamentos, categorias, hoy }: { departamentos: Dep[]; categorias: Cat[]; hoy: string }) {
+  const [r, accion, enviando] = useActionState(registrarMovimiento, null);
+  const [tipo, setTipo] = useState('gasto');
+  const [dep, setDep] = useState<number>(departamentos[0]?.id ?? 0);
+  const [monto, setMonto] = useState('');
+
+  const valor = Number(monto.replace(/\D/g, '')) || 0;
+  const disponible = departamentos.find((d) => d.id === dep)?.disponible ?? 0;
+  const sale = tipo === 'gasto' || tipo === 'ajuste_salida' || tipo === 'traslado';
+  const queda = sale ? disponible - valor : disponible + valor;
+  const sobregiro = sale && tipo !== 'traslado' && queda < 0;
+  const cats = categorias.filter((c) => c.tipo === (tipo === 'ingreso' ? 'ingreso' : 'gasto'));
+
+  if (departamentos.length === 0) {
+    return <p>Primero cree los departamentos en Administración.</p>;
+  }
+
+  return (
+    <form className="formulario" action={accion} key={r?.ok ? Math.random() : 'f'}>
+      <Aviso r={r} />
+      <div className="campo">
+        <label htmlFor="tipo">Tipo de movimiento</label>
+        <select id="tipo" name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          {TIPOS.map((t) => (
+            <option key={t.v} value={t.v}>{t.t}</option>
+          ))}
+        </select>
+      </div>
+      <div className="campo">
+        <label htmlFor="departamento">{tipo === 'traslado' ? 'Departamento que envía' : 'Departamento'}</label>
+        <select id="departamento" name="departamento" value={dep} onChange={(e) => setDep(Number(e.target.value))}>
+          {departamentos.map((d) => (
+            <option key={d.id} value={d.id}>{d.nombre}</option>
+          ))}
+        </select>
+      </div>
+      {tipo === 'traslado' && (
+        <div className="campo">
+          <label htmlFor="destino">Departamento que recibe</label>
+          <select id="destino" name="destino">
+            {departamentos.filter((d) => d.id !== dep).map((d) => (
+              <option key={d.id} value={d.id}>{d.nombre}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="fila">
+        <div className="campo" style={{ flex: 2 }}>
+          <label htmlFor="monto">Monto en pesos</label>
+          <input id="monto" name="monto" inputMode="numeric" required value={monto}
+            onChange={(e) => {
+              const n = Number(e.target.value.replace(/\D/g, ''));
+              setMonto(n ? n.toLocaleString('es-CO') : '');
+            }} />
+        </div>
+        <div className="campo" style={{ flex: 1 }}>
+          <label htmlFor="fecha">Fecha</label>
+          <input id="fecha" name="fecha" type="date" required defaultValue={hoy} />
+        </div>
+      </div>
+      <div className={`aviso ${queda < 0 ? 'error' : 'ok'}`}>
+        Disponible hoy: <strong>{cop(disponible)}</strong> · Quedaría: <strong>{cop(queda)}</strong>
+      </div>
+      {sobregiro && (
+        <div className="campo">
+          <label htmlFor="autoriza">El saldo quedaría en negativo. ¿Quién autoriza el sobregiro?</label>
+          <input id="autoriza" name="autoriza" placeholder="Nombre y referencia, ej. Pastor, acta 12" required />
+        </div>
+      )}
+      {tipo !== 'traslado' && cats.length > 0 && (
+        <div className="campo">
+          <label htmlFor="categoria">Categoría</label>
+          <select id="categoria" name="categoria">
+            <option value="">Sin categoría</option>
+            {cats.map((c) => (
+              <option key={c.id} value={c.id}>{c.nombre}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="campo">
+        <label htmlFor="descripcion">Descripción</label>
+        <textarea id="descripcion" name="descripcion" rows={2} required />
+      </div>
+      {tipo !== 'traslado' && (
+        <div className="campo">
+          <label htmlFor="soporte">Soporte (factura, recibo o foto)</label>
+          <input id="soporte" name="soporte" type="file" accept="image/*,application/pdf" />
+        </div>
+      )}
+      <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : 'Registrar'}</button>
+      <span className="sub">El saldo cambia apenas lo registras. Queda en el historial con tu nombre y no se puede borrar.</span>
+    </form>
+  );
+}

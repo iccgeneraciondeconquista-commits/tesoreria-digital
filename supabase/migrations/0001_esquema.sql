@@ -1,0 +1,590 @@
+-- =====================================================================
+-- TESORERÍA DIGITAL · Esquema principal
+-- Versión 1: sin flujo de aprobación de gastos (decisión 2026-12-04).
+-- Tesorería registra ingresos y gastos; el saldo se calcula siempre
+-- desde los movimientos. Ningún movimiento se edita ni se borra:
+-- los errores se corrigen con un movimiento de reverso.
+-- =====================================================================
+
+-- ---------- Tipos ----------
+create type public.rol_usuario as enum ('admin', 'pastor', 'tesorero', 'lider', 'auditor');
+create type public.tipo_movimiento as enum (
+  'saldo_inicial', 'ingreso', 'gasto', 'traslado_entrada', 'traslado_salida',
+  'ajuste_entrada', 'ajuste_salida', 'reverso'
+);
+create type public.naturaleza_movimiento as enum ('entrada', 'salida');
+-- 'pendiente' y 'rechazado' quedan reservados para el futuro flujo de aprobación.
+create type public.estado_movimiento as enum ('pendiente', 'ejecutado', 'rechazado');
+
+-- ---------- Tablas ----------
+create table public.perfiles (
+  id uuid primary key references auth.users (id) on delete restrict,
+  nombre text not null,
+  email text not null,
+  rol public.rol_usuario not null default 'lider',
+  activo boolean not null default true,
+  creado_en timestamptz not null default now()
+);
+
+create table public.departamentos (
+  id bigint generated always as identity primary key,
+  nombre text not null unique,
+  codigo text unique,
+  activo boolean not null default true,
+  creado_en timestamptz not null default now()
+);
+
+create table public.usuario_departamento (
+  usuario_id uuid not null references public.perfiles (id) on delete cascade,
+  departamento_id bigint not null references public.departamentos (id) on delete restrict,
+  primary key (usuario_id, departamento_id)
+);
+
+create table public.categorias (
+  id bigint generated always as identity primary key,
+  nombre text not null,
+  tipo text not null check (tipo in ('ingreso', 'gasto')),
+  activo boolean not null default true,
+  unique (nombre, tipo)
+);
+
+create table public.periodos (
+  anio int not null check (anio between 2020 and 2100),
+  mes int not null check (mes between 1 and 12),
+  estado text not null default 'abierto' check (estado in ('abierto', 'cerrado')),
+  cerrado_por uuid references public.perfiles (id),
+  cerrado_en timestamptz,
+  primary key (anio, mes)
+);
+
+create table public.presupuestos (
+  id bigint generated always as identity primary key,
+  departamento_id bigint not null references public.departamentos (id),
+  anio int not null,
+  monto numeric(14, 2) not null check (monto >= 0),
+  creado_por uuid references public.perfiles (id) default auth.uid(),
+  creado_en timestamptz not null default now(),
+  unique (departamento_id, anio)
+);
+
+create table public.movimientos (
+  id bigint generated always as identity primary key,
+  departamento_id bigint not null references public.departamentos (id),
+  tipo public.tipo_movimiento not null,
+  naturaleza public.naturaleza_movimiento not null,
+  categoria_id bigint references public.categorias (id),
+  monto numeric(14, 2) not null check (monto > 0),
+  fecha date not null,
+  descripcion text not null check (length(trim(descripcion)) > 0),
+  estado public.estado_movimiento not null default 'ejecutado',
+  sobregiro_autorizado_por text,
+  reverso_de bigint references public.movimientos (id),
+  anulado_por bigint references public.movimientos (id),
+  motivo_anulacion text,
+  grupo_traslado uuid,
+  creado_por uuid not null references public.perfiles (id),
+  creado_en timestamptz not null default now()
+);
+create index on public.movimientos (departamento_id, fecha);
+create unique index movimientos_un_solo_reverso on public.movimientos (reverso_de) where reverso_de is not null;
+
+create table public.soportes (
+  id bigint generated always as identity primary key,
+  movimiento_id bigint not null references public.movimientos (id),
+  ruta text not null,
+  nombre_archivo text not null,
+  subido_por uuid not null references public.perfiles (id) default auth.uid(),
+  creado_en timestamptz not null default now()
+);
+
+create table public.cierres (
+  anio int not null,
+  mes int not null,
+  departamento_id bigint not null references public.departamentos (id),
+  saldo_inicial numeric(14, 2) not null,
+  entradas numeric(14, 2) not null,
+  salidas numeric(14, 2) not null,
+  saldo_final numeric(14, 2) not null,
+  creado_en timestamptz not null default now(),
+  primary key (anio, mes, departamento_id),
+  foreign key (anio, mes) references public.periodos (anio, mes)
+);
+
+create table public.auditoria (
+  id bigint generated always as identity primary key,
+  tabla text not null,
+  registro_id text,
+  accion text not null,
+  usuario_id uuid,
+  antes jsonb,
+  despues jsonb,
+  en timestamptz not null default now()
+);
+
+-- ---------- Funciones de permisos ----------
+create or replace function public.rol_actual()
+returns public.rol_usuario
+language sql stable security definer set search_path = public
+as $$
+  select rol from public.perfiles where id = auth.uid() and activo
+$$;
+
+create or replace function public.ve_todo()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select coalesce(public.rol_actual() in ('admin', 'pastor', 'tesorero', 'auditor'), false)
+$$;
+
+create or replace function public.puede_ver_departamento(dep bigint)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select public.ve_todo() or exists (
+    select 1 from public.usuario_departamento ud
+    join public.perfiles p on p.id = ud.usuario_id and p.activo
+    where ud.usuario_id = auth.uid() and ud.departamento_id = dep
+  )
+$$;
+
+-- ---------- Saldos (siempre calculados) ----------
+create or replace view public.v_saldos
+with (security_invoker = true)
+as
+select
+  d.id as departamento_id,
+  d.nombre,
+  d.activo,
+  coalesce(sum(m.monto) filter (where m.tipo = 'saldo_inicial'), 0) as saldo_inicial,
+  coalesce(sum(m.monto) filter (where m.naturaleza = 'entrada' and m.tipo <> 'saldo_inicial'), 0) as entradas,
+  coalesce(sum(m.monto) filter (where m.naturaleza = 'salida'), 0) as salidas,
+  coalesce(sum(case when m.naturaleza = 'entrada' then m.monto else -m.monto end), 0) as disponible
+from public.departamentos d
+left join public.movimientos m on m.departamento_id = d.id and m.estado = 'ejecutado'
+group by d.id, d.nombre, d.activo;
+
+create or replace function public.saldo_departamento(dep bigint)
+returns numeric
+language sql stable security definer set search_path = public
+as $$
+  select coalesce(sum(case when naturaleza = 'entrada' then monto else -monto end), 0)
+  from public.movimientos
+  where departamento_id = dep and estado = 'ejecutado'
+$$;
+
+-- ---------- Reglas de integridad (triggers) ----------
+
+-- Los movimientos no se borran ni se editan. La única actualización
+-- permitida es marcar "anulado_por" desde la función anular_movimiento.
+create or replace function public.proteger_movimientos()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'Los movimientos no se pueden eliminar. Use la anulación con reverso.';
+  end if;
+  if current_setting('tesoreria.anulando', true) is distinct from 'si'
+     or new.id <> old.id or new.monto <> old.monto or new.departamento_id <> old.departamento_id
+     or new.tipo <> old.tipo or new.naturaleza <> old.naturaleza or new.fecha <> old.fecha
+     or new.descripcion <> old.descripcion or new.estado <> old.estado
+     or new.creado_por <> old.creado_por or old.anulado_por is not null then
+    raise exception 'Los movimientos no se pueden modificar. Use la anulación con reverso.';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger movimientos_proteger
+before update or delete on public.movimientos
+for each row execute function public.proteger_movimientos();
+
+-- No se registran movimientos en un mes cerrado.
+create or replace function public.validar_periodo_abierto()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if exists (
+    select 1 from public.periodos
+    where anio = extract(year from new.fecha)::int
+      and mes = extract(month from new.fecha)::int
+      and estado = 'cerrado'
+  ) then
+    raise exception 'El mes % de % está cerrado. No se pueden registrar movimientos en él.',
+      extract(month from new.fecha)::int, extract(year from new.fecha)::int;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger movimientos_periodo_abierto
+before insert on public.movimientos
+for each row execute function public.validar_periodo_abierto();
+
+-- Bitácora de auditoría para todas las tablas.
+create or replace function public.registrar_auditoria()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+  fila jsonb;
+begin
+  fila := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+  insert into public.auditoria (tabla, registro_id, accion, usuario_id, antes, despues)
+  values (
+    tg_table_name,
+    coalesce(fila ->> 'id', fila ->> 'departamento_id', concat_ws('-', fila ->> 'anio', fila ->> 'mes')),
+    lower(tg_op),
+    auth.uid(),
+    case when tg_op in ('UPDATE', 'DELETE') then to_jsonb(old) end,
+    case when tg_op in ('INSERT', 'UPDATE') then to_jsonb(new) end
+  );
+  return coalesce(new, old);
+end;
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['perfiles', 'departamentos', 'usuario_departamento', 'categorias',
+                           'periodos', 'presupuestos', 'movimientos', 'soportes', 'cierres']
+  loop
+    execute format('create trigger %I_auditoria after insert or update or delete on public.%I
+                    for each row execute function public.registrar_auditoria()', t, t);
+  end loop;
+end $$;
+
+-- La auditoría no se modifica ni se borra.
+create or replace function public.proteger_auditoria()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'La bitácora de auditoría no se puede modificar ni eliminar.';
+end;
+$$;
+
+create trigger auditoria_proteger
+before update or delete on public.auditoria
+for each row execute function public.proteger_auditoria();
+
+-- Crear el perfil al registrarse un usuario. El primer usuario es administrador.
+create or replace function public.crear_perfil_nuevo_usuario()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.perfiles (id, nombre, email, rol)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'nombre', split_part(new.email, '@', 1)),
+    new.email,
+    case when exists (select 1 from public.perfiles) then 'lider'::public.rol_usuario
+         else 'admin'::public.rol_usuario end
+  );
+  return new;
+end;
+$$;
+
+create trigger al_crear_usuario
+after insert on auth.users
+for each row execute function public.crear_perfil_nuevo_usuario();
+
+-- ---------- Operaciones financieras (únicas puertas de escritura) ----------
+
+create or replace function public.exigir_tesorero()
+returns void
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if public.rol_actual() is distinct from 'tesorero' then
+    raise exception 'Solo el tesorero puede registrar operaciones financieras.';
+  end if;
+end;
+$$;
+
+create or replace function public.registrar_movimiento(
+  p_departamento_id bigint,
+  p_tipo public.tipo_movimiento,
+  p_monto numeric,
+  p_fecha date,
+  p_descripcion text,
+  p_categoria_id bigint default null,
+  p_sobregiro_autorizado_por text default null
+)
+returns bigint
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_nat public.naturaleza_movimiento;
+  v_saldo numeric;
+  v_id bigint;
+begin
+  perform public.exigir_tesorero();
+
+  if p_tipo in ('reverso', 'traslado_entrada', 'traslado_salida') then
+    raise exception 'Use la función de anulación o de traslado para este tipo de movimiento.';
+  end if;
+  if not exists (select 1 from public.departamentos where id = p_departamento_id and activo) then
+    raise exception 'El departamento no existe o está inactivo.';
+  end if;
+  if p_monto is null or p_monto <= 0 then
+    raise exception 'El monto debe ser mayor que cero.';
+  end if;
+  if p_categoria_id is not null and not exists (
+    select 1 from public.categorias c where c.id = p_categoria_id and c.activo
+      and c.tipo = case when p_tipo = 'ingreso' then 'ingreso' else 'gasto' end
+  ) then
+    raise exception 'La categoría no corresponde al tipo de movimiento.';
+  end if;
+
+  v_nat := case when p_tipo in ('gasto', 'ajuste_salida') then 'salida' else 'entrada' end;
+
+  -- Evitar saldos negativos sin autorización
+  if v_nat = 'salida' then
+    perform 1 from public.departamentos where id = p_departamento_id for update;
+    v_saldo := public.saldo_departamento(p_departamento_id);
+    if v_saldo - p_monto < 0 and coalesce(trim(p_sobregiro_autorizado_por), '') = '' then
+      raise exception 'Saldo insuficiente: el departamento tiene % y el gasto es de %. Indique quién autoriza el sobregiro.',
+        v_saldo, p_monto;
+    end if;
+  end if;
+
+  insert into public.movimientos (
+    departamento_id, tipo, naturaleza, categoria_id, monto, fecha, descripcion,
+    estado, sobregiro_autorizado_por, creado_por
+  ) values (
+    p_departamento_id, p_tipo, v_nat, p_categoria_id, round(p_monto, 2), p_fecha, trim(p_descripcion),
+    'ejecutado',
+    case when v_nat = 'salida' and v_saldo - p_monto < 0 then trim(p_sobregiro_autorizado_por) end,
+    auth.uid()
+  ) returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+create or replace function public.registrar_traslado(
+  p_origen bigint,
+  p_destino bigint,
+  p_monto numeric,
+  p_fecha date,
+  p_descripcion text
+)
+returns uuid
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_grupo uuid := gen_random_uuid();
+  v_saldo numeric;
+begin
+  perform public.exigir_tesorero();
+  if p_origen = p_destino then
+    raise exception 'El origen y el destino deben ser distintos.';
+  end if;
+  if p_monto is null or p_monto <= 0 then
+    raise exception 'El monto debe ser mayor que cero.';
+  end if;
+  perform 1 from public.departamentos where id = p_origen for update;
+  v_saldo := public.saldo_departamento(p_origen);
+  if v_saldo < p_monto then
+    raise exception 'Saldo insuficiente en el departamento de origen (%).', v_saldo;
+  end if;
+
+  insert into public.movimientos (departamento_id, tipo, naturaleza, monto, fecha, descripcion, grupo_traslado, creado_por)
+  values
+    (p_origen, 'traslado_salida', 'salida', round(p_monto, 2), p_fecha, trim(p_descripcion), v_grupo, auth.uid()),
+    (p_destino, 'traslado_entrada', 'entrada', round(p_monto, 2), p_fecha, trim(p_descripcion), v_grupo, auth.uid());
+  return v_grupo;
+end;
+$$;
+
+create or replace function public.anular_movimiento(p_id bigint, p_motivo text, p_fecha date default current_date)
+returns bigint
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v public.movimientos;
+  v_rev bigint;
+begin
+  perform public.exigir_tesorero();
+  if coalesce(trim(p_motivo), '') = '' then
+    raise exception 'Debe indicar el motivo de la anulación.';
+  end if;
+  select * into v from public.movimientos where id = p_id for update;
+  if not found then raise exception 'El movimiento no existe.'; end if;
+  if v.tipo = 'reverso' then raise exception 'Un reverso no se puede anular.'; end if;
+  if v.anulado_por is not null then raise exception 'El movimiento ya fue anulado.'; end if;
+  if v.grupo_traslado is not null then
+    raise exception 'Los traslados se corrigen con un traslado en sentido contrario.';
+  end if;
+
+  insert into public.movimientos (
+    departamento_id, tipo, naturaleza, categoria_id, monto, fecha, descripcion,
+    reverso_de, motivo_anulacion, creado_por
+  ) values (
+    v.departamento_id, 'reverso',
+    case when v.naturaleza = 'entrada' then 'salida'::public.naturaleza_movimiento else 'entrada'::public.naturaleza_movimiento end,
+    v.categoria_id, v.monto, p_fecha, 'Anulación de: ' || v.descripcion,
+    v.id, trim(p_motivo), auth.uid()
+  ) returning id into v_rev;
+
+  perform set_config('tesoreria.anulando', 'si', true);
+  update public.movimientos set anulado_por = v_rev, motivo_anulacion = trim(p_motivo) where id = p_id;
+  perform set_config('tesoreria.anulando', 'no', true);
+  return v_rev;
+end;
+$$;
+
+create or replace function public.cerrar_mes(p_anio int, p_mes int)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_ini date := make_date(p_anio, p_mes, 1);
+  v_fin date := (make_date(p_anio, p_mes, 1) + interval '1 month')::date;
+begin
+  perform public.exigir_tesorero();
+  if exists (select 1 from public.periodos where anio = p_anio and mes = p_mes and estado = 'cerrado') then
+    raise exception 'El mes ya está cerrado.';
+  end if;
+  if exists (
+    select 1 from public.movimientos m
+    where m.fecha < v_ini
+      and not exists (select 1 from public.periodos p
+                      where p.anio = extract(year from m.fecha)::int
+                        and p.mes = extract(month from m.fecha)::int
+                        and p.estado = 'cerrado')
+  ) then
+    raise exception 'Hay meses anteriores con movimientos que siguen abiertos. Ciérrelos primero.';
+  end if;
+
+  insert into public.periodos (anio, mes, estado, cerrado_por, cerrado_en)
+  values (p_anio, p_mes, 'cerrado', auth.uid(), now())
+  on conflict (anio, mes) do update set estado = 'cerrado', cerrado_por = auth.uid(), cerrado_en = now();
+
+  delete from public.cierres where anio = p_anio and mes = p_mes;
+  insert into public.cierres (anio, mes, departamento_id, saldo_inicial, entradas, salidas, saldo_final)
+  select p_anio, p_mes, d.id,
+    coalesce(sum(case when m.naturaleza = 'entrada' then m.monto else -m.monto end) filter (where m.fecha < v_ini), 0),
+    coalesce(sum(m.monto) filter (where m.naturaleza = 'entrada' and m.fecha >= v_ini and m.fecha < v_fin), 0),
+    coalesce(sum(m.monto) filter (where m.naturaleza = 'salida' and m.fecha >= v_ini and m.fecha < v_fin), 0),
+    coalesce(sum(case when m.naturaleza = 'entrada' then m.monto else -m.monto end) filter (where m.fecha < v_fin), 0)
+  from public.departamentos d
+  left join public.movimientos m on m.departamento_id = d.id and m.estado = 'ejecutado'
+  group by d.id;
+end;
+$$;
+
+create or replace function public.reabrir_mes(p_anio int, p_mes int, p_motivo text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if public.rol_actual() is distinct from 'pastor' then
+    raise exception 'Solo el pastor puede reabrir un mes cerrado.';
+  end if;
+  if coalesce(trim(p_motivo), '') = '' then
+    raise exception 'Debe indicar el motivo para reabrir el mes.';
+  end if;
+  update public.periodos set estado = 'abierto' where anio = p_anio and mes = p_mes and estado = 'cerrado';
+  if not found then raise exception 'Ese mes no está cerrado.'; end if;
+  insert into public.auditoria (tabla, registro_id, accion, usuario_id, despues)
+  values ('periodos', p_anio || '-' || p_mes, 'reapertura', auth.uid(), jsonb_build_object('motivo', trim(p_motivo)));
+end;
+$$;
+
+-- ---------- Seguridad por filas (RLS) ----------
+alter table public.perfiles enable row level security;
+alter table public.departamentos enable row level security;
+alter table public.usuario_departamento enable row level security;
+alter table public.categorias enable row level security;
+alter table public.periodos enable row level security;
+alter table public.presupuestos enable row level security;
+alter table public.movimientos enable row level security;
+alter table public.soportes enable row level security;
+alter table public.cierres enable row level security;
+alter table public.auditoria enable row level security;
+
+-- Perfiles: cada uno ve el suyo; los roles de dirección ven todos; solo admin modifica.
+create policy perfiles_ver on public.perfiles for select to authenticated
+  using (id = auth.uid() or public.ve_todo());
+create policy perfiles_admin on public.perfiles for update to authenticated
+  using (public.rol_actual() = 'admin') with check (public.rol_actual() = 'admin');
+
+-- Departamentos
+create policy departamentos_ver on public.departamentos for select to authenticated
+  using (public.puede_ver_departamento(id));
+create policy departamentos_crear on public.departamentos for insert to authenticated
+  with check (public.rol_actual() in ('admin', 'tesorero'));
+create policy departamentos_editar on public.departamentos for update to authenticated
+  using (public.rol_actual() in ('admin', 'tesorero')) with check (public.rol_actual() in ('admin', 'tesorero'));
+
+-- Asignación de líderes
+create policy ud_ver on public.usuario_departamento for select to authenticated
+  using (usuario_id = auth.uid() or public.ve_todo());
+create policy ud_admin_ins on public.usuario_departamento for insert to authenticated
+  with check (public.rol_actual() = 'admin');
+create policy ud_admin_del on public.usuario_departamento for delete to authenticated
+  using (public.rol_actual() = 'admin');
+
+-- Categorías
+create policy categorias_ver on public.categorias for select to authenticated using (true);
+create policy categorias_crear on public.categorias for insert to authenticated
+  with check (public.rol_actual() in ('admin', 'tesorero'));
+create policy categorias_editar on public.categorias for update to authenticated
+  using (public.rol_actual() in ('admin', 'tesorero')) with check (public.rol_actual() in ('admin', 'tesorero'));
+
+-- Periodos y cierres: lectura para todos los autenticados (solo ven sus deptos en cierres).
+create policy periodos_ver on public.periodos for select to authenticated using (true);
+create policy cierres_ver on public.cierres for select to authenticated
+  using (public.puede_ver_departamento(departamento_id));
+
+-- Presupuestos
+create policy presupuestos_ver on public.presupuestos for select to authenticated
+  using (public.puede_ver_departamento(departamento_id));
+create policy presupuestos_crear on public.presupuestos for insert to authenticated
+  with check (public.rol_actual() in ('admin', 'tesorero'));
+create policy presupuestos_editar on public.presupuestos for update to authenticated
+  using (public.rol_actual() in ('admin', 'tesorero')) with check (public.rol_actual() in ('admin', 'tesorero'));
+
+-- Movimientos: solo lectura directa. Toda escritura pasa por las funciones.
+create policy movimientos_ver on public.movimientos for select to authenticated
+  using (public.puede_ver_departamento(departamento_id));
+
+-- Soportes
+create policy soportes_ver on public.soportes for select to authenticated
+  using (exists (select 1 from public.movimientos m where m.id = movimiento_id
+                 and public.puede_ver_departamento(m.departamento_id)));
+create policy soportes_crear on public.soportes for insert to authenticated
+  with check (public.rol_actual() = 'tesorero' and subido_por = auth.uid());
+
+-- Auditoría: solo lectura para dirección, tesorería y auditoría.
+create policy auditoria_ver on public.auditoria for select to authenticated
+  using (public.ve_todo());
+
+-- Permisos de tablas para el rol autenticado (RLS decide las filas)
+revoke all on all tables in schema public from anon;
+grant usage on schema public to authenticated;
+grant select on all tables in schema public to authenticated;
+grant insert, update on public.departamentos, public.categorias, public.presupuestos to authenticated;
+grant update on public.perfiles to authenticated;
+grant insert, delete on public.usuario_departamento to authenticated;
+grant insert on public.soportes to authenticated;
+revoke execute on all functions in schema public from public, anon;
+grant execute on function
+  public.rol_actual(), public.ve_todo(), public.puede_ver_departamento(bigint),
+  public.saldo_departamento(bigint),
+  public.registrar_movimiento(bigint, public.tipo_movimiento, numeric, date, text, bigint, text),
+  public.registrar_traslado(bigint, bigint, numeric, date, text),
+  public.anular_movimiento(bigint, text, date),
+  public.cerrar_mes(int, int), public.reabrir_mes(int, int, text)
+to authenticated;
+
+-- ---------- Datos iniciales ----------
+insert into public.categorias (nombre, tipo) values
+  ('Ofrenda', 'ingreso'), ('Diezmo asignado', 'ingreso'), ('Donación', 'ingreso'),
+  ('Actividad o evento', 'ingreso'), ('Otro ingreso', 'ingreso'),
+  ('Alimentación y refrigerios', 'gasto'), ('Transporte', 'gasto'), ('Materiales e impresos', 'gasto'),
+  ('Sonido y equipos', 'gasto'), ('Ayuda social', 'gasto'), ('Decoración', 'gasto'), ('Otro gasto', 'gasto');

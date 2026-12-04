@@ -1,0 +1,192 @@
+-- Pruebas del esquema. Cada bloque falla con un error si una regla no se cumple.
+-- Se ejecutan en un PostgreSQL local con supabase/tests/stub_supabase.sql cargado antes.
+\set ON_ERROR_STOP on
+
+-- Usuarios: el primero queda como administrador.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000001', 'admin@iglesia.test'),
+  ('00000000-0000-0000-0000-000000000002', 'tesorero@iglesia.test'),
+  ('00000000-0000-0000-0000-000000000003', 'lider.jovenes@iglesia.test'),
+  ('00000000-0000-0000-0000-000000000004', 'pastor@iglesia.test');
+
+do $$ begin
+  assert (select rol from public.perfiles where email = 'admin@iglesia.test') = 'admin', 'primer usuario debe ser admin';
+  assert (select rol from public.perfiles where email = 'lider.jovenes@iglesia.test') = 'lider', 'los demás entran como líder';
+end $$;
+
+-- Funciones para simular la sesión de cada usuario.
+create or replace function pg_temp.como(u text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', u, false);
+end $$;
+
+-- 1) El admin asigna roles, crea departamentos y asigna al líder.
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+update public.perfiles set rol = 'tesorero' where email = 'tesorero@iglesia.test';
+update public.perfiles set rol = 'pastor' where email = 'pastor@iglesia.test';
+insert into public.departamentos (nombre) values ('Jóvenes'), ('Niños'), ('Alabanza');
+insert into public.usuario_departamento (usuario_id, departamento_id)
+  select '00000000-0000-0000-0000-000000000003', id from public.departamentos where nombre = 'Jóvenes';
+
+-- El admin no mueve dinero.
+do $$ begin
+  begin
+    perform public.registrar_movimiento(1, 'ingreso', 1000, date '2027-01-05', 'prueba');
+    raise exception 'FALLO: el admin pudo registrar dinero';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 2) El tesorero registra saldos iniciales, ingresos y gastos.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+select public.registrar_movimiento(1, 'saldo_inicial', 1500000, date '2027-01-01', 'Saldo inicial 2027');
+select public.registrar_movimiento(2, 'saldo_inicial', 800000, date '2027-01-01', 'Saldo inicial 2027');
+select public.registrar_movimiento(1, 'ingreso', 600000, date '2027-01-10', 'Ofrenda especial jóvenes',
+  (select id from public.categorias where nombre = 'Ofrenda'));
+select public.registrar_movimiento(1, 'gasto', 450000, date '2027-01-12', 'Refrigerios retiro',
+  (select id from public.categorias where nombre = 'Alimentación y refrigerios'));
+
+do $$ begin
+  assert (select disponible from public.v_saldos where departamento_id = 1) = 1650000,
+    'saldo Jóvenes debe ser 1.500.000 + 600.000 - 450.000 = 1.650.000';
+end $$;
+
+-- 3) No se permite saldo negativo sin autorización.
+do $$ begin
+  begin
+    perform public.registrar_movimiento(1, 'gasto', 2000000, date '2027-01-15', 'Gasto grande');
+    raise exception 'FALLO: permitió sobregiro sin autorización';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+    assert sqlerrm like 'Saldo insuficiente%', 'mensaje inesperado: ' || sqlerrm;
+  end;
+end $$;
+-- Con autorización sí, y queda registrado quién autorizó.
+select public.registrar_movimiento(1, 'gasto', 2000000, date '2027-01-15', 'Campamento (urgente)', null, 'Pastor Juan, acta 03');
+do $$ begin
+  assert (select disponible from public.v_saldos where departamento_id = 1) = -350000, 'saldo tras sobregiro autorizado';
+  assert (select sobregiro_autorizado_por from public.movimientos where descripcion = 'Campamento (urgente)') = 'Pastor Juan, acta 03';
+end $$;
+
+-- 4) Los movimientos no se editan ni se borran, ni siquiera directamente.
+reset role;
+do $$ begin
+  begin
+    update public.movimientos set monto = 1 where id = 1;
+    raise exception 'FALLO: se pudo editar un movimiento';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    delete from public.movimientos where id = 1;
+    raise exception 'FALLO: se pudo borrar un movimiento';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+set role authenticated;
+do $$ begin
+  begin
+    insert into public.movimientos (departamento_id, tipo, naturaleza, monto, fecha, descripcion, creado_por)
+    values (1, 'ingreso', 'entrada', 999, current_date, 'directo', auth.uid());
+    raise exception 'FALLO: se pudo insertar sin pasar por la función';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+
+-- 5) Anulación con reverso: el saldo vuelve y el original queda marcado.
+select public.anular_movimiento(
+  (select id from public.movimientos where descripcion = 'Campamento (urgente)'), 'Se registró en el departamento equivocado', date '2027-01-16');
+do $$ begin
+  assert (select disponible from public.v_saldos where departamento_id = 1) = 1650000, 'saldo tras anular';
+  assert (select anulado_por is not null from public.movimientos where descripcion = 'Campamento (urgente)'), 'original marcado';
+  begin
+    perform public.anular_movimiento((select id from public.movimientos where descripcion = 'Campamento (urgente)'), 'otra vez');
+    raise exception 'FALLO: se anuló dos veces';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+
+-- 6) Traslado entre departamentos: la suma total no cambia.
+do $$
+declare total_antes numeric := (select sum(disponible) from public.v_saldos);
+begin
+  perform public.registrar_traslado(1, 3, 300000, date '2027-01-20', 'Apoyo a Alabanza');
+  assert (select sum(disponible) from public.v_saldos) = total_antes, 'traslado alteró el total';
+  assert (select disponible from public.v_saldos where departamento_id = 3) = 300000, 'destino recibió';
+end $$;
+
+-- 7) Cierre de mes: congela saldos y bloquea nuevos movimientos en enero.
+select public.cerrar_mes(2027, 1);
+do $$ begin
+  assert (select saldo_final from public.cierres where anio = 2027 and mes = 1 and departamento_id = 1) = 1350000, 'cierre Jóvenes';
+  begin
+    perform public.registrar_movimiento(1, 'ingreso', 1000, date '2027-01-31', 'tarde');
+    raise exception 'FALLO: se registró en un mes cerrado';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  -- febrero sí acepta
+  perform public.registrar_movimiento(1, 'ingreso', 1000, date '2027-02-01', 'febrero');
+  -- el tesorero no puede reabrir
+  begin
+    perform public.reabrir_mes(2027, 1, 'quiero');
+    raise exception 'FALLO: el tesorero reabrió el mes';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 8) El líder solo ve su departamento.
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.v_saldos) = 1, 'líder debe ver solo 1 departamento';
+  assert (select count(*) from public.movimientos where departamento_id <> 1) = 0, 'líder ve movimientos ajenos';
+  assert (select count(*) from public.perfiles) = 1, 'líder solo ve su perfil';
+  assert (select count(*) from public.auditoria) = 0, 'líder no ve auditoría';
+  begin
+    perform public.registrar_movimiento(1, 'gasto', 1000, date '2027-02-02', 'líder intenta');
+    raise exception 'FALLO: el líder registró un gasto';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    update public.perfiles set rol = 'admin' where id = auth.uid();
+    if (select rol from public.perfiles where id = auth.uid()) = 'admin' then
+      raise exception 'FALLO: el líder se subió de rol';
+    end if;
+  end;
+end $$;
+reset role;
+
+-- 9) El pastor puede reabrir, con motivo, y queda en la auditoría.
+select pg_temp.como('00000000-0000-0000-0000-000000000004');
+set role authenticated;
+select public.reabrir_mes(2027, 1, 'Faltó registrar una ofrenda del 31');
+do $$ begin
+  assert (select estado from public.periodos where anio = 2027 and mes = 1) = 'abierto';
+  assert exists (select 1 from public.auditoria where accion = 'reapertura'), 'reapertura auditada';
+end $$;
+reset role;
+
+-- 10) La auditoría registra quién hizo cada cosa y no se puede alterar.
+do $$ begin
+  assert (select count(*) from public.auditoria where tabla = 'movimientos' and usuario_id = '00000000-0000-0000-0000-000000000002') >= 8,
+    'auditoría incompleta';
+  begin
+    delete from public.auditoria;
+    raise exception 'FALLO: se borró la auditoría';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+
+select 'TODAS LAS PRUEBAS PASARON' as resultado;
