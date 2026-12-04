@@ -33,7 +33,7 @@ Disponible = saldo inicial + entradas − salidas. El sistema lo calcula siempre
 ### 1. Base de datos en Supabase
 
 1. Cree una cuenta gratuita en [supabase.com](https://supabase.com) y un proyecto nuevo. Región sugerida: São Paulo (`sa-east-1`), la más cercana a Colombia. Guarde la contraseña de la base de datos en un lugar seguro.
-2. En el proyecto, abra **SQL Editor**, pegue el contenido de `supabase/migrations/0001_esquema.sql` y ejecútelo. Luego haga lo mismo con `supabase/migrations/0002_soportes.sql`.
+2. En el proyecto, abra **SQL Editor**, pegue todo el contenido de `supabase/instalar.sql` y pulse **Run**. Ese archivo une las dos migraciones de `supabase/migrations`.
 3. En **Authentication > Sign In / Providers**, desactive **Allow new users to sign up**. Así solo el administrador crea cuentas.
 4. En **Authentication > Users > Add user**, cree su propio usuario con correo y contraseña. **El primer usuario creado queda como administrador.**
 5. En **Project Settings > API**, copie `Project URL`, la clave `anon public` y la clave `service_role`. La clave `service_role` es secreta: no la comparta.
