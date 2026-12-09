@@ -6,6 +6,7 @@ import {
   conciliarCuenta,
   crearCuenta,
   eliminarTrasladoCuenta,
+  renombrarCuenta,
   trasladarEntreCuentas,
 } from '@/app/acciones';
 import { Aviso } from '@/components/Aviso';
@@ -148,6 +149,30 @@ export function BotonEliminarTraslado({ id }: { id: number }) {
       <input type="hidden" name="id" value={id} />
       <input name="motivo" placeholder="Motivo para eliminar" aria-label="Motivo para eliminar" required style={{ flex: 1 }} />
       <button className="boton peligro" disabled={enviando}>Sí, eliminar</button>
+      <Aviso r={r} />
+    </form>
+  );
+}
+
+export function FormRenombrarCuenta({ id, nombre, detalle }: { id: number; nombre: string; detalle: string | null }) {
+  const [abierto, setAbierto] = useState(false);
+  const [r, accion, enviando] = useActionState(renombrarCuenta, null);
+  if (!abierto || r?.ok) {
+    return (
+      <button type="button" className="boton secundario" onClick={() => setAbierto(true)}>
+        Cambiar nombre
+      </button>
+    );
+  }
+  return (
+    <form action={accion} className="formulario" style={{ position: 'relative', zIndex: 1, gap: 8 }}>
+      <input type="hidden" name="id" value={id} />
+      <input name="nombre" defaultValue={nombre} aria-label="Nombre de la cuenta" required />
+      <input name="detalle" defaultValue={detalle ?? ''} placeholder="Detalle (opcional)" aria-label="Detalle" />
+      <div className="fila">
+        <button className="boton" disabled={enviando}>Guardar</button>
+        <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+      </div>
       <Aviso r={r} />
     </form>
   );

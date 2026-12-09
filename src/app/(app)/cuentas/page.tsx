@@ -1,7 +1,14 @@
 import { exigirRol } from '@/lib/sesion';
 import { cop, fecha, hoyBogota } from '@/lib/formato';
 import { Icono } from '@/components/Icono';
-import { BotonEliminarTraslado, BotonEstadoCuenta, FormConciliacion, FormNuevaCuenta, FormTrasladoCuenta } from './Formularios';
+import {
+  BotonEliminarTraslado,
+  BotonEstadoCuenta,
+  FormConciliacion,
+  FormNuevaCuenta,
+  FormRenombrarCuenta,
+  FormTrasladoCuenta,
+} from './Formularios';
 
 const NOMBRE_TIPO_CUENTA: Record<string, string> = { efectivo: 'Efectivo', banco: 'Banco', digital: 'Billetera digital' };
 
@@ -61,7 +68,12 @@ export default async function Cuentas() {
             </span>
             <strong className={Number(c.saldo) < 0 ? 'negativo' : ''}>{cop(c.saldo)}</strong>
             <span className="sub">{NOMBRE_TIPO_CUENTA[c.tipo]}{c.detalle ? ` · ${c.detalle}` : ''}</span>
-            {gestiona && <BotonEstadoCuenta id={c.id} activo={c.activo} />}
+            {gestiona && (
+              <div className="fila" style={{ position: 'relative', zIndex: 1 }}>
+                <FormRenombrarCuenta id={c.id} nombre={c.nombre} detalle={c.detalle} />
+                <BotonEstadoCuenta id={c.id} activo={c.activo} />
+              </div>
+            )}
           </div>
         ))}
       </section>

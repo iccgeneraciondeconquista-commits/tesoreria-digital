@@ -99,6 +99,28 @@ export async function reabrirMes(_p: Resultado, d: FormData): Promise<Resultado>
   return { ok: true, mensaje: 'Mes reabierto.' };
 }
 
+export async function eliminarCierre(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin');
+  const [anio, mes] = texto(d, 'periodo').split('-').map(Number);
+  const { error } = await supabase.rpc('eliminar_cierre', { p_anio: anio, p_mes: mes, p_motivo: texto(d, 'motivo') });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Cierre eliminado. El mes quedó abierto otra vez.' };
+}
+
+export async function renombrarCuenta(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const nombre = texto(d, 'nombre');
+  if (!nombre) return { ok: false, mensaje: 'Escriba el nombre.' };
+  const { error } = await supabase
+    .from('cuentas')
+    .update({ nombre, detalle: texto(d, 'detalle') || null })
+    .eq('id', Number(texto(d, 'id')));
+  if (error) return { ok: false, mensaje: error.code === '23505' ? 'Ya existe una cuenta con ese nombre.' : mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Nombre guardado.' };
+}
+
 export async function cambiarClave(_p: Resultado, d: FormData): Promise<Resultado> {
   const { supabase } = await obtenerSesion({ permitirClaveTemporal: true });
   const clave = String(d.get('clave') ?? '');

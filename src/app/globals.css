@@ -273,3 +273,5 @@ tbody tr:hover td { background: #fff6ec; }
   .cifras .grande strong { font-size: 28px; }
   .cifra .icono { width: 36px; height: 36px; }
 }
+.cifra[class*='tono-'] input { color: var(--tinta); }
+.cifra[class*='tono-'] .boton.peligro { background: #fff; }

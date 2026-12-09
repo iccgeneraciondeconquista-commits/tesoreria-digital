@@ -1,6 +1,6 @@
 import { exigirRol } from '@/lib/sesion';
 import { cop, MESES } from '@/lib/formato';
-import { FormCierre, FormReapertura } from './Formularios';
+import { FormCierre, FormEliminarCierre, FormReapertura } from './Formularios';
 
 export default async function Cierres() {
   const { supabase, perfil } = await exigirRol('admin', 'pastor', 'tesorero', 'auditor');
@@ -37,6 +37,15 @@ export default async function Cierres() {
         <section className="tarjeta">
           <h2 style={{ marginBottom: 10 }}>Reabrir un mes</h2>
           <FormReapertura opciones={cerrados.map((p) => ({ v: `${p.anio}-${p.mes}`, t: etiqueta(`${p.anio}-${p.mes}`) }))} />
+        </section>
+      )}
+      {perfil.rol === 'admin' && cerrados.length > 0 && (
+        <section className="tarjeta">
+          <h2 style={{ marginBottom: 4 }}>Eliminar un cierre</h2>
+          <p className="sub" style={{ marginBottom: 12 }}>
+            Si cerró un mes por error: el mes queda abierto y sus saldos congelados se borran. Queda anotado en Auditoría.
+          </p>
+          <FormEliminarCierre opciones={cerrados.map((p) => ({ v: `${p.anio}-${p.mes}`, t: etiqueta(`${p.anio}-${p.mes}`) }))} />
         </section>
       )}
       <section className="tarjeta">
