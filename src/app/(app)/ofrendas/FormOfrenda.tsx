@@ -20,6 +20,7 @@ export function FormOfrenda({
   cajaDefecto,
   bancoDefecto,
   hoy,
+  aportantes = [],
 }: {
   departamentos: Op[];
   cuentas: Op[];
@@ -27,9 +28,19 @@ export function FormOfrenda({
   cajaDefecto?: number;
   bancoDefecto?: number;
   hoy: string;
+  aportantes?: { nombre: string; documento: string | null }[];
 }) {
   const [r, accion, enviando] = useActionState(registrarRecaudo, null);
   const [culto, setCulto] = useState(CULTOS[0]);
+  const [clase, setClase] = useState('Ofrenda');
+  const [nombre, setNombre] = useState('');
+  const [cedula, setCedula] = useState('');
+  const esDiezmo = clase === 'Diezmos';
+  function elegirNombre(v: string) {
+    setNombre(v);
+    const previo = aportantes.find((a) => a.nombre.toLowerCase() === v.trim().toLowerCase());
+    if (previo?.documento && !cedula) setCedula(previo.documento);
+  }
   const [efectivo, setEfectivo] = useState('');
   const [transf, setTransf] = useState('');
   const total = (Number(efectivo.replace(/\D/g, '')) || 0) + (Number(transf.replace(/\D/g, '')) || 0);
@@ -59,19 +70,38 @@ export function FormOfrenda({
       <div className="fila">
         <div className="campo" style={{ flex: 1 }}>
           <label htmlFor="o-clase">Qué se recogió</label>
-          <select id="o-clase" name="clase" defaultValue="Ofrenda">
+          <select id="o-clase" name="clase" value={clase} onChange={(e) => setClase(e.target.value)}>
             <option>Ofrenda</option>
             <option>Diezmos</option>
             <option>Ofrenda especial</option>
           </select>
         </div>
-        <div className="campo" style={{ flex: 1 }}>
-          <label htmlFor="o-dep">Para el departamento</label>
-          <select id="o-dep" name="departamento" defaultValue={depDefecto}>
-            {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-          </select>
-        </div>
+        {esDiezmo ? (
+          <input type="hidden" name="departamento" value={depDefecto ?? departamentos[0]?.id ?? ''} />
+        ) : (
+          <div className="campo" style={{ flex: 1 }}>
+            <label htmlFor="o-dep">Para el departamento</label>
+            <select id="o-dep" name="departamento" defaultValue={depDefecto}>
+              {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+            </select>
+          </div>
+        )}
       </div>
+      {esDiezmo && (
+        <div className="fila">
+          <div className="campo" style={{ flex: 2 }}>
+            <label htmlFor="o-apo">Nombre de quien da el diezmo</label>
+            <input id="o-apo" name="aportante" list="lista-aportantes" placeholder="Nombre y apellido" required value={nombre} onChange={(e) => elegirNombre(e.target.value)} />
+            <datalist id="lista-aportantes">
+              {aportantes.map((a) => <option key={a.nombre} value={a.nombre} />)}
+            </datalist>
+          </div>
+          <div className="campo" style={{ flex: 1 }}>
+            <label htmlFor="o-doc">Cédula</label>
+            <input id="o-doc" name="documento" inputMode="numeric" placeholder="Ej. 1234567890" required value={cedula} onChange={(e) => setCedula(e.target.value)} />
+          </div>
+        </div>
+      )}
       <div className="fila">
         <div className="campo" style={{ flex: 1 }}>
           <label htmlFor="o-efe">Efectivo</label>
@@ -97,7 +127,7 @@ export function FormOfrenda({
         </div>
       </div>
       <div className="aviso ok">Total recogido: <strong>{cop(total)}</strong></div>
-      <div className="fila">
+      {!esDiezmo && <div className="fila">
         <div className="campo" style={{ flex: 1 }}>
           <label htmlFor="o-c1">Contó el dinero</label>
           <input id="o-c1" name="contado1" placeholder="Nombre" required />
@@ -106,13 +136,13 @@ export function FormOfrenda({
           <label htmlFor="o-c2">Segunda persona que contó</label>
           <input id="o-c2" name="contado2" placeholder="Nombre (recomendado)" />
         </div>
-      </div>
+      </div>}
       <div className="campo">
         <label htmlFor="o-nota">Nota (opcional)</label>
         <input id="o-nota" name="nota" placeholder="Ej. incluye ofrenda para misiones" />
       </div>
-      <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : 'Registrar ofrenda'}</button>
-      <span className="sub">Se registra como ingreso del departamento y queda con los nombres de quienes contaron.</span>
+      <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : esDiezmo ? 'Registrar diezmo' : 'Registrar ofrenda'}</button>
+      <span className="sub">{esDiezmo ? 'Se registra como ingreso de la iglesia con el nombre y la cédula de quien lo da.' : 'Se registra como ingreso del departamento y queda con los nombres de quienes contaron.'}</span>
     </form>
   );
 }

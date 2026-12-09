@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   // Si viene de una ofrenda de culto, el comprobante lleva los nombres de quienes contaron.
   const { data: rec } = await supabase
     .from('recaudos')
-    .select('culto, contado_por_1, contado_por_2')
+    .select('culto, clase, contado_por_1, contado_por_2, aportante, aportante_documento')
     .or(`mov_efectivo.eq.${m.id},mov_transferencias.eq.${m.id}`)
     .maybeSingle();
 
@@ -83,6 +83,7 @@ export async function GET(req: NextRequest) {
         eliminado: m.anulado_por ? m.motivo_anulacion ?? 'sin motivo' : null,
         beneficiario: m.beneficiario,
         contaron: rec ? [rec.contado_por_1, rec.contado_por_2].filter(Boolean) as string[] : null,
+        diezmoDe: rec?.aportante ? `${rec.aportante}${rec.aportante_documento ? `, C.C. ${rec.aportante_documento}` : ''}` : null,
       },
     }),
   );

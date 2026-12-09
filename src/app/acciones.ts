@@ -234,6 +234,10 @@ export async function registrarRecaudo(_p: Resultado, d: FormData): Promise<Resu
   const transferencias = pesos(d, 'transferencias');
   if (!culto) return { ok: false, mensaje: 'Escriba el nombre del culto o servicio.' };
   if (efectivo + transferencias <= 0) return { ok: false, mensaje: 'Escriba cuánto se recogió en efectivo o en transferencias.' };
+  const esDiezmo = texto(d, 'clase') === 'Diezmos';
+  if (esDiezmo && !texto(d, 'aportante')) return { ok: false, mensaje: 'Escriba el nombre de quien da el diezmo.' };
+  if (esDiezmo && !texto(d, 'documento')) return { ok: false, mensaje: 'Escriba la cédula de quien da el diezmo.' };
+  if (!esDiezmo && !texto(d, 'contado1')) return { ok: false, mensaje: 'Escriba quién contó el dinero.' };
   const { data: id, error } = await supabase.rpc('registrar_recaudo', {
     p_departamento_id: Number(texto(d, 'departamento')),
     p_fecha: texto(d, 'fecha'),
@@ -243,13 +247,15 @@ export async function registrarRecaudo(_p: Resultado, d: FormData): Promise<Resu
     p_cuenta_efectivo: Number(texto(d, 'cuenta_efectivo')) || null,
     p_transferencias: transferencias,
     p_cuenta_transferencias: Number(texto(d, 'cuenta_transferencias')) || null,
-    p_contado_por_1: texto(d, 'contado1'),
-    p_contado_por_2: texto(d, 'contado2') || null,
+    p_contado_por_1: esDiezmo ? null : texto(d, 'contado1'),
+    p_contado_por_2: esDiezmo ? null : texto(d, 'contado2') || null,
     p_nota: texto(d, 'nota') || null,
+    p_aportante: esDiezmo ? texto(d, 'aportante') : null,
+    p_documento: esDiezmo ? texto(d, 'documento') : null,
   });
   if (error) return { ok: false, mensaje: mensajeError(error) };
   revalidatePath('/', 'layout');
-  return { ok: true, mensaje: 'Ofrenda registrada. Ya suma en el saldo.', id: Number(id) };
+  return { ok: true, mensaje: esDiezmo ? 'Diezmo registrado. Ya suma en el saldo.' : 'Ofrenda registrada. Ya suma en el saldo.', id: Number(id) };
 }
 
 // ---------- Ajustes de alertas ----------

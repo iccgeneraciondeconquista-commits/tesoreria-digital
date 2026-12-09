@@ -11,10 +11,12 @@ type Recaudo = {
   departamento: string;
   efectivo: number;
   transferencias: number;
-  contado_por_1: string;
+  contado_por_1: string | null;
   contado_por_2: string | null;
   mov_efectivo: number | null;
   mov_transferencias: number | null;
+  aportante: string | null;
+  aportante_documento: string | null;
 };
 
 export default async function Ofrendas({ searchParams }: { searchParams: Promise<{ anio?: string }> }) {
@@ -26,7 +28,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
     supabase.from('cuentas').select('id, nombre, tipo').eq('activo', true).order('id'),
     supabase
       .from('v_recaudos')
-      .select('id, fecha, culto, clase, departamento, efectivo, transferencias, contado_por_1, contado_por_2, mov_efectivo, mov_transferencias')
+      .select('id, fecha, culto, clase, departamento, efectivo, transferencias, contado_por_1, contado_por_2, mov_efectivo, mov_transferencias, aportante, aportante_documento')
       .gte('fecha', `${anio}-01-01`)
       .lte('fecha', `${anio}-12-31`)
       .order('fecha', { ascending: false })
@@ -48,6 +50,16 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
     c.total += total(r);
     porCulto.set(r.culto, c);
   }
+  const porPersona = new Map<string, { nombre: string; documento: string | null; veces: number; total: number }>();
+  for (const r of lista) {
+    if (r.clase !== 'Diezmos' || !r.aportante) continue;
+    const k = r.aportante_documento || r.aportante.toLowerCase();
+    const p = porPersona.get(k) ?? { nombre: r.aportante, documento: r.aportante_documento, veces: 0, total: 0 };
+    p.veces += 1;
+    p.total += total(r);
+    porPersona.set(k, p);
+  }
+  const aportantes = [...porPersona.values()].map((p) => ({ nombre: p.nombre, documento: p.documento }));
   const sum = (k: 'Ofrenda' | 'Diezmos' | 'Ofrenda especial') => porMes.reduce((s, m) => s + m[k], 0);
   const totalAnio = sum('Ofrenda') + sum('Diezmos') + sum('Ofrenda especial');
 
@@ -98,6 +110,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
           cajaDefecto={(cuentas ?? []).find((c) => c.tipo === 'efectivo')?.id}
           bancoDefecto={((cuentas ?? []).find((c) => c.tipo !== 'efectivo') ?? (cuentas ?? [])[0])?.id}
           hoy={hoy}
+          aportantes={aportantes}
         />
       </section>
 
@@ -162,6 +175,34 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
         </section>
       )}
 
+      {porPersona.size > 0 && (
+        <section className="tarjeta">
+          <h2 style={{ marginBottom: 8 }}>Diezmos por persona, {anio}</h2>
+          <div className="tabla">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Cédula</th>
+                  <th className="num">Veces</th>
+                  <th className="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...porPersona.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((p) => (
+                  <tr key={p.documento ?? p.nombre}>
+                    <td>{p.nombre}</td>
+                    <td className="sub">{p.documento ?? '—'}</td>
+                    <td className="num">{p.veces}</td>
+                    <td className="num"><strong>{cop(p.total)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className="tarjeta">
         <h2 style={{ marginBottom: 8 }}>Últimos registros</h2>
         <div className="tabla">
@@ -170,7 +211,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
               <tr>
                 <th>Fecha</th>
                 <th>Culto</th>
-                <th>Contaron</th>
+                <th>Dio / contaron</th>
                 <th className="num">Efectivo</th>
                 <th className="num">Transferencias</th>
                 <th className="num">Total</th>
@@ -182,12 +223,16 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
                   <td style={{ whiteSpace: 'nowrap' }}>{fecha(r.fecha)}</td>
                   <td>
                     {r.culto}
-                    <div className="sub">{r.clase} · {r.departamento}</div>
+                    <div className="sub">{r.clase === 'Diezmos' ? 'Diezmo' : `${r.clase} · ${r.departamento}`}</div>
                     {(r.mov_efectivo || r.mov_transferencias) && (
                       <a href={`/api/comprobante?id=${r.mov_efectivo ?? r.mov_transferencias}`} target="_blank" rel="noreferrer">Recibo PDF</a>
                     )}
                   </td>
-                  <td className="sub">{[r.contado_por_1, r.contado_por_2].filter(Boolean).join(' y ')}</td>
+                  <td className="sub">
+                    {r.clase === 'Diezmos' && r.aportante
+                      ? <>{r.aportante}{r.aportante_documento ? <div>C.C. {r.aportante_documento}</div> : null}</>
+                      : [r.contado_por_1, r.contado_por_2].filter(Boolean).join(' y ')}
+                  </td>
                   <td className="num">{cop(r.efectivo)}</td>
                   <td className="num">{cop(r.transferencias)}</td>
                   <td className="num"><strong>{cop(total(r))}</strong></td>

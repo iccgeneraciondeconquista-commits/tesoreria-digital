@@ -42,6 +42,7 @@ export type DatosComprobante = {
   eliminado: string | null;
   beneficiario?: string | null;
   contaron?: string[] | null;
+  diezmoDe?: string | null;
 };
 
 export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: DatosComprobante; generadoEn: string }) {
@@ -50,6 +51,7 @@ export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: D
     ['Fecha', d.fecha],
     [d.entrada ? 'Recibido para' : 'Pagado por', d.departamento],
     ['Pagado a', d.entrada ? null : d.beneficiario ?? null],
+    ['Diezmo de', d.diezmoDe ?? null],
     ['Contaron', d.contaron?.length ? d.contaron.join(' y ') : null],
     ['Concepto', d.concepto],
     ['Tipo', d.tipo],
@@ -99,7 +101,7 @@ export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: D
               </>
             ) : (
               <>
-                <Text style={s.firma}>{d.entrada ? 'Entregó' : d.beneficiario ? `Recibí conforme: ${d.beneficiario}` : 'Recibí conforme'}</Text>
+                <Text style={s.firma}>{d.entrada ? (d.diezmoDe ? `Entregó: ${d.diezmoDe}` : 'Entregó') : d.beneficiario ? `Recibí conforme: ${d.beneficiario}` : 'Recibí conforme'}</Text>
                 <Text style={s.firma}>Tesorería</Text>
                 <Text style={s.firma}>Aprobó</Text>
               </>
