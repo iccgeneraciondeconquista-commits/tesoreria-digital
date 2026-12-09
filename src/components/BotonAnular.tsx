@@ -11,15 +11,15 @@ export function BotonAnular({ id }: { id: number }) {
   if (!abierto) {
     return (
       <button type="button" className="boton peligro" onClick={() => setAbierto(true)}>
-        Anular
+        Eliminar
       </button>
     );
   }
   return (
     <form action={accion} className="fila" style={{ minWidth: 260 }}>
       <input type="hidden" name="id" value={id} />
-      <input name="motivo" placeholder="Motivo de la anulación" aria-label="Motivo de la anulación" required style={{ flex: 1 }} />
-      <button className="boton peligro" disabled={enviando}>Confirmar</button>
+      <input name="motivo" placeholder="Motivo para eliminar" aria-label="Motivo para eliminar" required style={{ flex: 1 }} />
+      <button className="boton peligro" disabled={enviando}>Sí, eliminar</button>
       <Aviso r={r} />
     </form>
   );

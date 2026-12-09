@@ -14,7 +14,7 @@ function monto(d: FormData) {
 }
 
 export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<Resultado> {
-  const { supabase, perfil } = await exigirRol('tesorero');
+  const { supabase, perfil } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
   const tipo = texto(d, 'tipo');
   const departamento = Number(texto(d, 'departamento'));
   const fecha = texto(d, 'fecha');
@@ -68,7 +68,7 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
 }
 
 export async function anularMovimiento(_p: Resultado, d: FormData): Promise<Resultado> {
-  const { supabase } = await exigirRol('tesorero');
+  const { supabase } = await exigirRol('admin');
   const { error } = await supabase.rpc('anular_movimiento', {
     p_id: Number(texto(d, 'id')),
     p_motivo: texto(d, 'motivo'),
@@ -79,7 +79,7 @@ export async function anularMovimiento(_p: Resultado, d: FormData): Promise<Resu
 }
 
 export async function cerrarMes(_p: Resultado, d: FormData): Promise<Resultado> {
-  const { supabase } = await exigirRol('tesorero');
+  const { supabase } = await exigirRol('tesorero', 'admin');
   const [anio, mes] = texto(d, 'periodo').split('-').map(Number);
   const { error } = await supabase.rpc('cerrar_mes', { p_anio: anio, p_mes: mes });
   if (error) return { ok: false, mensaje: mensajeError(error) };

@@ -12,7 +12,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <nav className="menu" aria-label="Menú principal">
         <span className="marca">Tesorería Digital</span>
         {veTodo ? <Link href="/panel">Panel general</Link> : <Link href="/">Mi departamento</Link>}
-        {r === 'tesorero' && <Link href="/movimientos/nuevo">Registrar movimiento</Link>}
+        <Link href="/movimientos/nuevo">Registrar movimiento</Link>
         <Link href="/historial">Historial</Link>
         {veTodo && <Link href="/cierres">Cierres mensuales</Link>}
         {veTodo && <Link href="/auditoria">Auditoría</Link>}

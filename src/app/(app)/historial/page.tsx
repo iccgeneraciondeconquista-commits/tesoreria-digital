@@ -69,7 +69,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
         <button className="boton">Filtrar</button>
       </form>
       <section className="tarjeta">
-        <TablaMovimientos movimientos={movs ?? []} mostrarDepartamento puedeAnular={perfil.rol === 'tesorero'} />
+        <TablaMovimientos movimientos={movs ?? []} mostrarDepartamento puedeAnular={perfil.rol === 'admin'} />
       </section>
     </>
   );

@@ -24,7 +24,7 @@ export default async function Panel() {
         </div>
         <div className="fila">
           <a className="boton secundario" href="/api/exportar?tipo=saldos">Exportar saldos (Excel)</a>
-          {perfil.rol === 'tesorero' && <Link className="boton" href="/movimientos/nuevo">Registrar movimiento</Link>}
+          <Link className="boton" href="/movimientos/nuevo">Registrar movimiento</Link>
         </div>
       </div>
       <section className="cifras">

@@ -29,15 +29,6 @@ insert into public.departamentos (nombre) values ('Jóvenes'), ('Niños'), ('Ala
 insert into public.usuario_departamento (usuario_id, departamento_id)
   select '00000000-0000-0000-0000-000000000003', id from public.departamentos where nombre = 'Jóvenes';
 
--- El admin no mueve dinero.
-do $$ begin
-  begin
-    perform public.registrar_movimiento(1, 'ingreso', 1000, date '2027-01-05', 'prueba');
-    raise exception 'FALLO: el admin pudo registrar dinero';
-  exception when others then
-    if sqlerrm like 'FALLO%' then raise; end if;
-  end;
-end $$;
 reset role;
 
 -- 2) El tesorero registra saldos iniciales, ingresos y gastos.
@@ -100,6 +91,14 @@ do $$ begin
 end $$;
 
 -- 5) Anulación con reverso: el saldo vuelve y el original queda marcado.
+do $$ begin
+  begin
+    perform public.anular_movimiento((select id from public.movimientos where descripcion = 'Campamento (urgente)'), 'tesorero intenta', date '2027-01-16');
+    raise exception 'FALLO: el tesorero anuló';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+select pg_temp.como('00000000-0000-0000-0000-000000000001'); -- solo el administrador anula
 select public.anular_movimiento(
   (select id from public.movimientos where descripcion = 'Campamento (urgente)'), 'Se registró en el departamento equivocado', date '2027-01-16');
 do $$ begin
@@ -112,6 +111,7 @@ do $$ begin
     if sqlerrm like 'FALLO%' then raise; end if;
   end;
 end $$;
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
 
 -- 6) Traslado entre departamentos: la suma total no cambia.
 do $$
@@ -153,8 +153,8 @@ do $$ begin
   assert (select count(*) from public.perfiles) = 1, 'líder solo ve su perfil';
   assert (select count(*) from public.auditoria) = 0, 'líder no ve auditoría';
   begin
-    perform public.registrar_movimiento(1, 'gasto', 1000, date '2027-02-02', 'líder intenta');
-    raise exception 'FALLO: el líder registró un gasto';
+    perform public.registrar_movimiento(2, 'gasto', 1000, date '2027-02-02', 'líder intenta en otro departamento');
+    raise exception 'FALLO: el líder registró en un departamento ajeno';
   exception when others then
     if sqlerrm like 'FALLO%' then raise; end if;
   end;
@@ -229,4 +229,32 @@ do $$ begin
   end;
 end $$;
 reset role;
+-- 12) Todos registran: el administrador, el pastor y el líder (en su departamento).
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+insert into public.departamentos (nombre) values ('Misiones');
+do $$
+declare d bigint := (select id from public.departamentos where nombre = 'Misiones');
+begin
+  perform public.registrar_movimiento(d, 'saldo_inicial', 50000, date '2027-06-01', 'saldo inicial admin');
+  assert public.saldo_departamento(d) = 50000, 'el admin registró el saldo';
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000004');
+set role authenticated;
+select public.registrar_movimiento((select id from public.departamentos where nombre = 'Misiones'), 'ingreso', 1000, date '2027-06-05', 'ofrenda pastor');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$ begin
+  perform public.registrar_movimiento(1, 'ingreso', 2000, date '2027-06-06', 'ofrenda líder');
+  assert exists (select 1 from public.movimientos where descripcion = 'ofrenda líder'), 'el líder registró en su departamento';
+  begin
+    perform public.cerrar_mes(2027, 2);
+    raise exception 'FALLO: el líder cerró el mes';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

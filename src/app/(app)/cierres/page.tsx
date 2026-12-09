@@ -27,7 +27,7 @@ export default async function Cierres() {
         <span className="sub">Un mes cerrado no acepta movimientos. Solo el pastor puede reabrirlo.</span>
         <h1>Cierres mensuales</h1>
       </div>
-      {perfil.rol === 'tesorero' && (
+      {(perfil.rol === 'tesorero' || perfil.rol === 'admin') && (
         <section className="tarjeta">
           <h2 style={{ marginBottom: 10 }}>Cerrar un mes</h2>
           <FormCierre opciones={opciones.map((o) => ({ v: o, t: etiqueta(o) }))} />

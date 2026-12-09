@@ -10,10 +10,10 @@ Aplicación web para administrar los ingresos, gastos y saldos de cada departame
 | --- | --- |
 | Panel general con el saldo de todos los departamentos | Pastor, tesorero, administrador, auditor |
 | Vista de un departamento: saldo disponible, recibido, gastado, presupuesto y movimientos | Todos (el líder solo ve el suyo) |
-| Registrar ingresos, gastos, traslados, saldos iniciales y ajustes, con soporte adjunto | Tesorero |
+| Registrar ingresos, gastos, traslados, saldos iniciales y ajustes, con soporte adjunto | Todos (el líder solo en su departamento) |
 | Historial con filtros y exportación a Excel | Todos, según sus permisos |
-| Anular un movimiento con reverso y motivo | Tesorero |
-| Cierre mensual (congela saldos) y reapertura con motivo | Tesorero cierra, pastor reabre |
+| Eliminar (anular) un movimiento con reverso y motivo | Administrador |
+| Cierre mensual (congela saldos) y reapertura con motivo | Tesorero o administrador cierra, pastor reabre |
 | Auditoría de cada operación con valores antes y después | Pastor, tesorero, administrador, auditor |
 | Departamentos, presupuestos anuales y usuarios | Administrador (usuarios) y tesorero |
 
@@ -22,7 +22,7 @@ Disponible = saldo inicial + entradas − salidas. El sistema lo calcula siempre
 ## Reglas que la base de datos hace cumplir
 
 - Los movimientos no se pueden editar ni borrar, ni siquiera desde la consola. Un error se corrige anulándolo, lo que crea un reverso enlazado al original.
-- Solo el tesorero registra dinero. El administrador gestiona el sistema pero no mueve dinero.
+- Todos los usuarios activos registran ingresos, gastos y traslados (el líder, solo en su departamento). Solo el administrador elimina (anula) movimientos y usuarios. Cada operación queda en la auditoría con el nombre de quien la hizo.
 - Un gasto que deja el saldo en negativo se rechaza, salvo que se indique quién autorizó el sobregiro. Esa autorización queda guardada.
 - Un mes cerrado no acepta movimientos. Solo el pastor puede reabrirlo, con motivo.
 - Cada líder solo ve los departamentos que tiene asignados (seguridad por filas en PostgreSQL).
@@ -75,7 +75,7 @@ npm run build
 
 ```bash
 createdb tesoreria_pruebas
-cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/tests/pruebas.sql \
+cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/migrations/0004_permisos_registro.sql supabase/tests/pruebas.sql \
   | psql -d tesoreria_pruebas -v ON_ERROR_STOP=1
 ```
 

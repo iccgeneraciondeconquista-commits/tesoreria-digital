@@ -70,7 +70,7 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
       )}
       <section className="tarjeta">
         <h2 style={{ marginBottom: 8 }}>Últimos movimientos</h2>
-        <TablaMovimientos movimientos={movs ?? []} puedeAnular={perfil.rol === 'tesorero'} />
+        <TablaMovimientos movimientos={movs ?? []} puedeAnular={perfil.rol === 'admin'} />
       </section>
     </>
   );
