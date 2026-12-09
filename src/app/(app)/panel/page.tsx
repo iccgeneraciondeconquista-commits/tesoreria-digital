@@ -17,6 +17,27 @@ export default async function Panel() {
   const salidas = lista.reduce((s, d) => s + Number(d.salidas), 0);
   const nombre = perfil.nombre.split(/\s+/)[0];
 
+  // Alertas: departamentos con poco saldo y gastos altos de los últimos 30 días.
+  const hace30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const { data: ajustes } = await supabase.from('ajustes').select('clave, valor');
+  const ajuste = (k: string) => Number((ajustes ?? []).find((a) => a.clave === k)?.valor ?? 0);
+  const saldoBajo = ajuste('alerta_saldo_bajo');
+  const gastoAlto = ajuste('alerta_gasto_alto');
+  const { data: altos } = gastoAlto > 0
+    ? await supabase
+        .from('movimientos')
+        .select('id, fecha, monto, descripcion, beneficiario, departamentos!inner(nombre, eliminado)')
+        .eq('naturaleza', 'salida')
+        .neq('tipo', 'reverso')
+        .is('anulado_por', null)
+        .eq('departamentos.eliminado', false)
+        .gte('monto', gastoAlto)
+        .gte('fecha', hace30)
+        .order('fecha', { ascending: false })
+        .limit(5)
+    : { data: [] };
+  const bajos = lista.filter((d) => Number(d.disponible) < saldoBajo);
+
   return (
     <>
       <div className="encabezado">
@@ -51,6 +72,32 @@ export default async function Panel() {
           <strong className={negativos ? 'negativo' : ''}>{negativos || lista.length}</strong>
         </div>
       </section>
+      {(bajos.length > 0 || (altos ?? []).length > 0) && (
+        <section className="tarjeta alertas">
+          <h2 style={{ marginBottom: 10 }}>Para tener en cuenta</h2>
+          <ul>
+            {bajos.map((d) => (
+              <li key={`b${d.departamento_id}`}>
+                <span className="punto rojo" />
+                <span>
+                  <Link href={`/departamentos/${d.departamento_id}`}><strong>{d.nombre}</strong></Link>{' '}
+                  {Number(d.disponible) < 0 ? 'está en negativo' : 'tiene poco saldo'}: <strong>{cop(d.disponible)}</strong>
+                </span>
+              </li>
+            ))}
+            {(altos ?? []).map((g) => (
+              <li key={`g${g.id}`}>
+                <span className="punto naranja" />
+                <span>
+                  Gasto alto en <strong>{(g.departamentos as unknown as { nombre: string }).nombre}</strong>:{' '}
+                  <strong>{cop(g.monto)}</strong> · {g.descripcion}
+                  {g.beneficiario ? ` · pagado a ${g.beneficiario}` : ''} <span className="sub">({g.fecha.split('-').reverse().join('/')})</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {lista.length > 0 && (
         <section className="mosaico">
           {lista.map((d, i) => {

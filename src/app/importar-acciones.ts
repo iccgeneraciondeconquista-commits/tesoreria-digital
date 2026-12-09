@@ -24,7 +24,6 @@ export type Revision = {
   guardado?: boolean;
 } | null;
 
-const NATURALEZA_ENTRADA = ['saldo_inicial', 'ingreso', 'ajuste_entrada'];
 
 export async function revisarArchivo(_p: Revision, d: FormData): Promise<Revision> {
   const { supabase } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
@@ -76,7 +75,7 @@ export async function revisarArchivo(_p: Revision, d: FormData): Promise<Revisio
     if (!cuenta) errores.push(textos[5] ? `no existe la cuenta "${textos[5]}"` : 'falta caja o banco');
     let categoriaId: number | null = null;
     if (textos[6]) {
-      const tipoCat = tipo && NATURALEZA_ENTRADA.includes(tipo) ? 'ingreso' : 'gasto';
+      const tipoCat = tipo === 'ingreso' ? 'ingreso' : 'gasto';
       const cat = (cats ?? []).find((x) => normalizar(x.nombre) === normalizar(textos[6]) && x.tipo === tipoCat);
       if (!cat) errores.push(`la categoría "${textos[6]}" no existe para ese tipo`);
       else categoriaId = cat.id;
@@ -104,6 +103,7 @@ export async function revisarArchivo(_p: Revision, d: FormData): Promise<Revisio
         cuenta_id: cuenta!.id,
         categoria_id: categoriaId,
         autoriza: (textos[7] ?? '').trim() || null,
+        beneficiario: (textos[8] ?? '').trim() || null,
       });
     }
   }

@@ -1,7 +1,7 @@
 // Utilidades para subir movimientos desde Excel (solo en el servidor).
 import ExcelJS from 'exceljs';
 
-export const COLUMNAS = ['Departamento', 'Tipo', 'Fecha', 'Monto', 'Descripción', 'Caja o banco', 'Categoría (opcional)', 'Autorizó sobregiro (opcional)'];
+export const COLUMNAS = ['Departamento', 'Tipo', 'Fecha', 'Monto', 'Descripción', 'Caja o banco', 'Categoría (opcional)', 'Autorizó sobregiro (opcional)', 'Pagado a (opcional)'];
 
 export const TIPOS_IMPORTAR: Record<string, string> = {
   'saldo inicial': 'saldo_inicial',

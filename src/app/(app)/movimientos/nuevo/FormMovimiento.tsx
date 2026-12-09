@@ -22,11 +22,13 @@ export function FormMovimiento({
   departamentos,
   categorias,
   cuentas,
+  beneficiarios = [],
   hoy,
 }: {
   departamentos: Dep[];
   categorias: Cat[];
   cuentas: Cuenta[];
+  beneficiarios?: string[];
   hoy: string;
 }) {
   const [r, accion, enviando] = useActionState(registrarMovimiento, null);
@@ -128,6 +130,15 @@ export function FormMovimiento({
               <option key={c.id} value={c.id}>{c.nombre}</option>
             ))}
           </select>
+        </div>
+      )}
+      {sale && tipo !== 'traslado' && (
+        <div className="campo">
+          <label htmlFor="beneficiario">¿A quién se le pagó? (persona, tienda o proveedor)</label>
+          <input id="beneficiario" name="beneficiario" list="lista-beneficiarios" placeholder="Ej. Panadería La Espiga" />
+          <datalist id="lista-beneficiarios">
+            {beneficiarios.map((b) => <option key={b} value={b} />)}
+          </datalist>
         </div>
       )}
       <div className="campo">

@@ -49,6 +49,9 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
           <span className="sub">Informes y gráficas</span>
           <h1>Reportes</h1>
         </div>
+        <a className="boton" href={`/api/informe-anual?anio=${anio}${depId ? `&departamento=${depId}` : ''}`}>
+          <Icono nombre="descarga" tam={18} />Informe anual {anio} (PDF)
+        </a>
       </div>
       <form className="tarjeta fila" method="get">
         <div className="campo">

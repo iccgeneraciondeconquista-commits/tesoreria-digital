@@ -1,16 +1,20 @@
 import { exigirRol } from '@/lib/sesion';
 import { NOMBRE_ROL, type Perfil, type Rol } from '@/lib/tipos';
 import { actualizarUsuario, asignarDepartamento, cambiarEstadoDepartamento } from '@/app/admin-acciones';
+import { FormAlertas } from './FormAlertas';
+import { BotonResumen } from './BotonResumen';
 import { BotonEliminarDepartamento, BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormUsuario } from './Formularios';
 
 export default async function Admin() {
   const { supabase, perfil } = await exigirRol('admin', 'tesorero');
   const esAdmin = perfil.rol === 'admin';
-  const [{ data: deps }, { data: usuarios }, { data: asig }] = await Promise.all([
+  const [{ data: deps }, { data: usuarios }, { data: asig }, { data: ajustes }] = await Promise.all([
     supabase.from('departamentos').select('id, nombre, codigo, activo').eq('eliminado', false).order('nombre'),
     supabase.from('perfiles').select('id, nombre, email, rol, activo').order('nombre').returns<Perfil[]>(),
     supabase.from('usuario_departamento').select('usuario_id, departamento_id'),
+    supabase.from('ajustes').select('clave, valor'),
   ]);
+  const ajuste = (k: string) => Number((ajustes ?? []).find((a) => a.clave === k)?.valor ?? 0);
   const listaDeps = deps ?? [];
   const activos = listaDeps.filter((d) => d.activo);
   const nombreDep = new Map(listaDeps.map((d) => [d.id, d.nombre]));
@@ -21,6 +25,26 @@ export default async function Admin() {
         <span className="sub">Departamentos, usuarios y copia de seguridad</span>
         <h1>Administración</h1>
       </div>
+
+      <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Alertas</h2>
+        <span className="sub">Aparecen en el Panel general para que nadie se lleve sorpresas.</span>
+        <FormAlertas saldoBajo={ajuste('alerta_saldo_bajo')} gastoAlto={ajuste('alerta_gasto_alto')} />
+      </section>
+
+      {esAdmin && (
+        <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h2>Resumen semanal por correo</h2>
+          <span className="sub">
+            Cada lunes a las 8 a. m. llega un correo al administrador, al pastor y a tesorería con los saldos, las alertas y la
+            copia de seguridad adjunta.
+            {ajuste('ultimo_resumen') > 0
+              ? ` Último envío: ${new Date(ajuste('ultimo_resumen') * 1000).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' })}.`
+              : ' Aún no se ha enviado ninguno.'}
+          </span>
+          <BotonResumen />
+        </section>
+      )}
 
       <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Departamentos y ministerios</h2>

@@ -40,6 +40,8 @@ export type DatosComprobante = {
   registro: string;
   registradoEn: string;
   eliminado: string | null;
+  beneficiario?: string | null;
+  contaron?: string[] | null;
 };
 
 export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: DatosComprobante; generadoEn: string }) {
@@ -47,6 +49,8 @@ export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: D
   const filas: [string, string | null][] = [
     ['Fecha', d.fecha],
     [d.entrada ? 'Recibido para' : 'Pagado por', d.departamento],
+    ['Pagado a', d.entrada ? null : d.beneficiario ?? null],
+    ['Contaron', d.contaron?.length ? d.contaron.join(' y ') : null],
     ['Concepto', d.concepto],
     ['Tipo', d.tipo],
     ['Categoría', d.categoria],
@@ -88,9 +92,18 @@ export function Comprobante({ logo, d, generadoEn }: { logo: Buffer | null; d: D
           {d.eliminado && <Text style={s.anulado}>ELIMINADO · {d.eliminado}</Text>}
 
           <View style={s.firmas}>
-            <Text style={s.firma}>{d.entrada ? 'Entregó' : 'Recibí conforme'}</Text>
-            <Text style={s.firma}>Tesorería</Text>
-            <Text style={s.firma}>Aprobó</Text>
+            {d.contaron?.length ? (
+              <>
+                {d.contaron.map((n) => <Text key={n} style={s.firma}>Contó: {n}</Text>)}
+                <Text style={s.firma}>Tesorería</Text>
+              </>
+            ) : (
+              <>
+                <Text style={s.firma}>{d.entrada ? 'Entregó' : d.beneficiario ? `Recibí conforme: ${d.beneficiario}` : 'Recibí conforme'}</Text>
+                <Text style={s.firma}>Tesorería</Text>
+                <Text style={s.firma}>Aprobó</Text>
+              </>
+            )}
           </View>
           <Text style={s.pie}>Generado el {generadoEn} · Tesorería digital de La Ceiba</Text>
         </View>

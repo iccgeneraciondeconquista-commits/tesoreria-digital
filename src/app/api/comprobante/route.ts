@@ -16,6 +16,7 @@ type Fila = {
   anulado_por: number | null;
   motivo_anulacion: string | null;
   creado_en: string;
+  beneficiario: string | null;
   departamentos: { nombre: string; eliminado: boolean } | null;
   categorias: { nombre: string } | null;
   cuentas: { nombre: string } | null;
@@ -36,13 +37,20 @@ export async function GET(req: NextRequest) {
   const { data: m } = await supabase
     .from('movimientos')
     .select(
-      'id, tipo, naturaleza, monto, fecha, descripcion, anulado_por, motivo_anulacion, creado_en, departamentos(nombre, eliminado), categorias(nombre), cuentas(nombre), perfiles!movimientos_creado_por_fkey(nombre)',
+      'id, tipo, naturaleza, monto, fecha, descripcion, anulado_por, motivo_anulacion, creado_en, beneficiario, departamentos(nombre, eliminado), categorias(nombre), cuentas(nombre), perfiles!movimientos_creado_por_fkey(nombre)',
     )
     .eq('id', id)
     .maybeSingle<Fila>();
   if (!m || m.tipo === 'reverso' || m.departamentos?.eliminado) {
     return new NextResponse('No encontrado', { status: 404 });
   }
+
+  // Si viene de una ofrenda de culto, el comprobante lleva los nombres de quienes contaron.
+  const { data: rec } = await supabase
+    .from('recaudos')
+    .select('culto, contado_por_1, contado_por_2')
+    .or(`mov_efectivo.eq.${m.id},mov_transferencias.eq.${m.id}`)
+    .maybeSingle();
 
   let logo: Buffer | null = null;
   try {
@@ -73,6 +81,8 @@ export async function GET(req: NextRequest) {
         registro: m.perfiles?.nombre ?? '',
         registradoEn: bogota(new Date(m.creado_en)),
         eliminado: m.anulado_por ? m.motivo_anulacion ?? 'sin motivo' : null,
+        beneficiario: m.beneficiario,
+        contaron: rec ? [rec.contado_por_1, rec.contado_por_2].filter(Boolean) as string[] : null,
       },
     }),
   );

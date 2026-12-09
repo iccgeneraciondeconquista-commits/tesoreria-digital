@@ -30,7 +30,7 @@ export async function GET() {
   const ayuda = libro.addWorksheet('Cómo llenarla');
 
   hoja.columns = [
-    { width: 28 }, { width: 18 }, { width: 14 }, { width: 16 }, { width: 40 }, { width: 22 }, { width: 28 }, { width: 28 },
+    { width: 28 }, { width: 18 }, { width: 14 }, { width: 16 }, { width: 40 }, { width: 22 }, { width: 28 }, { width: 28 }, { width: 28 },
   ];
   const cab = hoja.addRow(COLUMNAS);
   cab.height = 30;
@@ -42,7 +42,7 @@ export async function GET() {
 
   const enero = new Date(Date.UTC(2027, 0, 1));
   for (const d of departamentos) {
-    hoja.addRow([d, 'Saldo inicial', enero, null, 'Saldo inicial 2027', nombresCuentas[0] ?? '', '', '']);
+    hoja.addRow([d, 'Saldo inicial', enero, null, 'Saldo inicial 2027', nombresCuentas[0] ?? '', '', '', '']);
   }
 
   const col = (vals: string[], letra: string) => {
@@ -78,7 +78,7 @@ export async function GET() {
     '4. Fecha: día/mes/año, por ejemplo 01/01/2027.',
     '5. Monto: solo el número, sin el signo $. Ejemplo: 1500000.',
     '6. Las filas sin monto no se suben. Puede borrar las filas que no necesite.',
-    '7. Si un gasto deja el departamento en negativo, escriba quién lo autorizó en la última columna.',
+    '7. Si un gasto deja el departamento en negativo, escriba quién lo autorizó. En los gastos puede escribir a quién se le pagó.',
     '8. Guarde el archivo y súbalo en la app: Registrar movimiento > Subir desde Excel.',
     '',
     'La app le muestra todo antes de guardar. Si una fila tiene un error, no se guarda nada hasta que lo corrija.',

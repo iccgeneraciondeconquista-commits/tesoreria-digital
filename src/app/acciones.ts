@@ -49,6 +49,7 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     p_descripcion: descripcion,
     p_categoria_id: Number(texto(d, 'categoria')) || null,
     p_sobregiro_autorizado_por: texto(d, 'autoriza') || null,
+    p_beneficiario: texto(d, 'beneficiario') || null,
   });
   if (error) return { ok: false, mensaje: mensajeError(error) };
 
@@ -219,4 +220,46 @@ export async function conciliarCuenta(_p: Resultado, d: FormData): Promise<Resul
         ? '¡Cuadra! El saldo de la app es igual al del extracto.'
         : `Quedó guardada. Hay una diferencia de ${dif.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}: revise qué falta registrar.`,
   };
+}
+
+// ---------- Ofrendas y diezmos por culto ----------
+function pesos(d: FormData, k: string) {
+  return Number(texto(d, k).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+}
+
+export async function registrarRecaudo(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
+  const culto = texto(d, 'culto') === 'Otro' ? texto(d, 'culto_otro') : texto(d, 'culto');
+  const efectivo = pesos(d, 'efectivo');
+  const transferencias = pesos(d, 'transferencias');
+  if (!culto) return { ok: false, mensaje: 'Escriba el nombre del culto o servicio.' };
+  if (efectivo + transferencias <= 0) return { ok: false, mensaje: 'Escriba cuánto se recogió en efectivo o en transferencias.' };
+  const { data: id, error } = await supabase.rpc('registrar_recaudo', {
+    p_departamento_id: Number(texto(d, 'departamento')),
+    p_fecha: texto(d, 'fecha'),
+    p_culto: culto,
+    p_clase: texto(d, 'clase'),
+    p_efectivo: efectivo,
+    p_cuenta_efectivo: Number(texto(d, 'cuenta_efectivo')) || null,
+    p_transferencias: transferencias,
+    p_cuenta_transferencias: Number(texto(d, 'cuenta_transferencias')) || null,
+    p_contado_por_1: texto(d, 'contado1'),
+    p_contado_por_2: texto(d, 'contado2') || null,
+    p_nota: texto(d, 'nota') || null,
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Ofrenda registrada. Ya suma en el saldo.', id: Number(id) };
+}
+
+// ---------- Ajustes de alertas ----------
+export async function guardarAjustes(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  for (const clave of ['alerta_saldo_bajo', 'alerta_gasto_alto']) {
+    const valor = pesos(d, clave);
+    const { error } = await supabase.from('ajustes').update({ valor }).eq('clave', clave);
+    if (error) return { ok: false, mensaje: mensajeError(error) };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Alertas guardadas.' };
 }

@@ -275,3 +275,12 @@ tbody tr:hover td { background: #fff6ec; }
 }
 .cifra[class*='tono-'] input { color: var(--tinta); }
 .cifra[class*='tono-'] .boton.peligro { background: #fff; }
+
+/* Alertas del panel */
+.alertas { border-left: 6px solid #e0892c; }
+.alertas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.alertas li { display: flex; align-items: baseline; gap: 10px; line-height: 1.45; }
+.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; transform: translateY(1px); }
+.punto.rojo { background: var(--rojo); box-shadow: 0 0 0 4px var(--rojo-fondo); }
+.punto.naranja { background: #e0892c; box-shadow: 0 0 0 4px #fdebd6; }
+.contenido > div:first-child select { min-height: 44px; }
