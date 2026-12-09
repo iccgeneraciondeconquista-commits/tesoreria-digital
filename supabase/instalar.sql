@@ -607,3 +607,10 @@ create policy soportes_leer on storage.objects for select to authenticated
 -- Subir: solo el tesorero. No hay políticas de modificar ni borrar: los soportes son permanentes.
 create policy soportes_subir on storage.objects for insert to authenticated
   with check (bucket_id = 'soportes' and public.rol_actual() = 'tesorero');
+
+-- Perfiles para usuarios creados antes de instalar (el más antiguo queda como administrador).
+insert into public.perfiles (id, nombre, email, rol)
+select u.id, split_part(u.email, '@', 1), u.email,
+       case when u.n = 1 and not exists (select 1 from public.perfiles) then 'admin'::public.rol_usuario else 'lider'::public.rol_usuario end
+from (select id, email, row_number() over (order by created_at) as n from auth.users) u
+on conflict (id) do nothing;
