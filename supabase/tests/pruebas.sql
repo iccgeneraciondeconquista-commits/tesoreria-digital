@@ -429,4 +429,28 @@ do $$ begin
 end $$;
 reset role;
 
+-- 19) Importar desde Excel: todo o nada, con el número de fila en el error.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare antes int := (select count(*) from public.movimientos);
+begin
+  begin
+    perform public.importar_movimientos(jsonb_build_array(
+      jsonb_build_object('fila', 2, 'departamento_id', 2, 'tipo', 'ingreso', 'monto', 1000, 'fecha', '2027-06-20', 'descripcion', 'ok', 'cuenta_id', caja),
+      jsonb_build_object('fila', 3, 'departamento_id', 2, 'tipo', 'gasto', 'monto', 999999999, 'fecha', '2027-06-20', 'descripcion', 'sobregiro', 'cuenta_id', caja)));
+    raise exception 'FALLO: importó con sobregiro';
+  exception when others then
+    if sqlerrm like 'FALLO%' then raise; end if;
+    assert sqlerrm like 'Fila 3:%', 'el error dice la fila: ' || sqlerrm;
+  end;
+  assert (select count(*) from public.movimientos) = antes, 'no guardó nada';
+  assert public.importar_movimientos(jsonb_build_array(
+    jsonb_build_object('fila', 2, 'departamento_id', 2, 'tipo', 'ingreso', 'monto', 1000, 'fecha', '2027-06-20', 'descripcion', 'a', 'cuenta_id', caja),
+    jsonb_build_object('fila', 3, 'departamento_id', 2, 'tipo', 'gasto', 'monto', 500, 'fecha', '2027-06-20', 'descripcion', 'b', 'cuenta_id', caja))) = 2, 'importó 2';
+  assert (select count(*) from public.movimientos where cuenta_id = caja and descripcion in ('a', 'b')) = 2, 'con su cuenta';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
