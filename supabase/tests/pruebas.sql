@@ -403,4 +403,30 @@ do $$ begin
 end $$;
 reset role;
 
+-- 18) El administrador elimina un cierre hecho por error; el pastor no.
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+select public.cerrar_mes(2027, 1);
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000004');
+set role authenticated;
+do $$ begin
+  begin
+    perform public.eliminar_cierre(2027, 1, 'prueba');
+    raise exception 'FALLO: el pastor eliminó un cierre';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.cierres where anio = 2027 and mes = 1) > 0, 'hay cierre';
+  perform public.eliminar_cierre(2027, 1, 'se cerró por error');
+  assert (select count(*) from public.cierres where anio = 2027 and mes = 1) = 0, 'cierre borrado';
+  assert (select estado from public.periodos where anio = 2027 and mes = 1) = 'abierto', 'mes abierto';
+  assert exists (select 1 from public.auditoria where accion = 'eliminacion_cierre'), 'auditado';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
