@@ -88,6 +88,12 @@ export function FormMovimiento({
               <option key={c.id} value={c.id}>{c.nombre}</option>
             ))}
           </select>
+          {!cuentas.some((c) => c.nombre.toLowerCase() !== 'caja (efectivo)') && (
+            <span className="sub">
+              ¿No aparece el banco? Primero hay que agregarlo en <a href="/cuentas">Caja y banco</a> (lo hace Tesorería o el
+              administrador). Después aparece aquí.
+            </span>
+          )}
         </div>
       )}
       <div className="fila">

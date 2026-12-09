@@ -91,7 +91,7 @@ export async function cerrarMes(_p: Resultado, d: FormData): Promise<Resultado> 
 }
 
 export async function reabrirMes(_p: Resultado, d: FormData): Promise<Resultado> {
-  const { supabase } = await exigirRol('pastor');
+  const { supabase } = await exigirRol('pastor', 'admin');
   const [anio, mes] = texto(d, 'periodo').split('-').map(Number);
   const { error } = await supabase.rpc('reabrir_mes', { p_anio: anio, p_mes: mes, p_motivo: texto(d, 'motivo') });
   if (error) return { ok: false, mensaje: mensajeError(error) };
