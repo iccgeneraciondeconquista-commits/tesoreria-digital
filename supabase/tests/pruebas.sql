@@ -279,4 +279,17 @@ begin
 end $$;
 reset role;
 
+-- 14) Lo eliminado no aparece en entradas ni salidas del saldo.
+do $$
+declare d bigint := (select id from public.departamentos where nombre = 'Misiones');
+declare e numeric := (select entradas from public.v_saldos where departamento_id = d);
+declare disp numeric := (select disponible from public.v_saldos where departamento_id = d);
+begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+  perform public.anular_movimiento((select id from public.movimientos where descripcion = 'ofrenda pastor'), 'error de digitación', date '2027-06-07');
+  assert (select entradas from public.v_saldos where departamento_id = d) = e - 1000, 'entradas sin lo eliminado';
+  assert (select salidas from public.v_saldos where departamento_id = d) = 0, 'el reverso no suma a salidas';
+  assert (select disponible from public.v_saldos where departamento_id = d) = disp - 1000, 'disponible correcto';
+end $$;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
