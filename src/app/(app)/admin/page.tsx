@@ -1,16 +1,13 @@
 import { exigirRol } from '@/lib/sesion';
-import { cop } from '@/lib/formato';
 import { NOMBRE_ROL, type Perfil, type Rol } from '@/lib/tipos';
 import { actualizarUsuario, asignarDepartamento, cambiarEstadoDepartamento } from '@/app/admin-acciones';
-import { BotonEliminarDepartamento, BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormPresupuesto, FormUsuario } from './Formularios';
+import { BotonEliminarDepartamento, BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormUsuario } from './Formularios';
 
 export default async function Admin() {
   const { supabase, perfil } = await exigirRol('admin', 'tesorero');
-  const anio = new Date().getFullYear();
   const esAdmin = perfil.rol === 'admin';
-  const [{ data: deps }, { data: pres }, { data: usuarios }, { data: asig }] = await Promise.all([
+  const [{ data: deps }, { data: usuarios }, { data: asig }] = await Promise.all([
     supabase.from('departamentos').select('id, nombre, codigo, activo').eq('eliminado', false).order('nombre'),
-    supabase.from('presupuestos').select('departamento_id, anio, monto').gte('anio', anio - 1),
     supabase.from('perfiles').select('id, nombre, email, rol, activo').order('nombre').returns<Perfil[]>(),
     supabase.from('usuario_departamento').select('usuario_id, departamento_id'),
   ]);
@@ -21,7 +18,7 @@ export default async function Admin() {
   return (
     <>
       <div>
-        <span className="sub">Departamentos, presupuestos y usuarios</span>
+        <span className="sub">Departamentos, usuarios y copia de seguridad</span>
         <h1>Administración</h1>
       </div>
 
@@ -30,15 +27,13 @@ export default async function Admin() {
         <FormDepartamento />
         <div className="tabla">
           <table>
-            <thead><tr><th>Nombre</th><th>Código</th><th className="num">Presupuesto {anio}</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Código</th><th>Estado</th></tr></thead>
             <tbody>
               {listaDeps.map((d) => {
-                const p = (pres ?? []).find((x) => x.departamento_id === d.id && x.anio === anio);
                 return (
                   <tr key={d.id}>
                     <td>{d.nombre}</td>
                     <td>{d.codigo}</td>
-                    <td className="num">{p ? cop(p.monto) : <span className="sub">Sin definir</span>}</td>
                     <td>
                       <form action={cambiarEstadoDepartamento} className="fila" style={{ alignItems: 'center' }}>
                         <input type="hidden" name="id" value={d.id} />
@@ -56,12 +51,6 @@ export default async function Admin() {
         </div>
       </section>
 
-      {activos.length > 0 && (
-        <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2>Presupuesto anual</h2>
-          <FormPresupuesto departamentos={activos} anio={anio} />
-        </section>
-      )}
 
       {esAdmin && (
         <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

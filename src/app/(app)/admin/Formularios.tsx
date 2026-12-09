@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { crearDepartamento, crearUsuario, eliminarDepartamento, eliminarUsuario, guardarPresupuesto, restablecerClave } from '@/app/admin-acciones';
+import { crearDepartamento, crearUsuario, eliminarDepartamento, eliminarUsuario, restablecerClave } from '@/app/admin-acciones';
 import { Aviso } from '@/components/Aviso';
 import { NOMBRE_ROL, type Rol } from '@/lib/tipos';
 
@@ -20,30 +20,6 @@ export function FormDepartamento() {
         <input id="dcodigo" name="codigo" placeholder="JOV" />
       </div>
       <button className="boton" disabled={enviando}>Crear</button>
-      <Aviso r={r} />
-    </form>
-  );
-}
-
-export function FormPresupuesto({ departamentos, anio }: { departamentos: Dep[]; anio: number }) {
-  const [r, accion, enviando] = useActionState(guardarPresupuesto, null);
-  return (
-    <form action={accion} className="fila">
-      <div className="campo">
-        <label htmlFor="pdep">Departamento</label>
-        <select id="pdep" name="departamento">
-          {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-        </select>
-      </div>
-      <div className="campo">
-        <label htmlFor="panio">Año</label>
-        <input id="panio" name="anio" type="number" defaultValue={anio} style={{ width: 100 }} />
-      </div>
-      <div className="campo">
-        <label htmlFor="pmonto">Monto anual</label>
-        <input id="pmonto" name="monto" inputMode="numeric" required />
-      </div>
-      <button className="boton" disabled={enviando}>Guardar</button>
       <Aviso r={r} />
     </form>
   );

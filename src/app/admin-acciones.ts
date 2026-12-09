@@ -24,17 +24,6 @@ export async function cambiarEstadoDepartamento(d: FormData) {
   revalidatePath('/', 'layout');
 }
 
-export async function guardarPresupuesto(_p: Resultado, d: FormData): Promise<Resultado> {
-  const { supabase } = await exigirRol('admin', 'tesorero');
-  const monto = Number(t(d, 'monto').replace(/\D/g, ''));
-  const fila = { departamento_id: Number(t(d, 'departamento')), anio: Number(t(d, 'anio')), monto };
-  if (!fila.departamento_id || !fila.anio) return { ok: false, mensaje: 'Complete departamento y año.' };
-  const { error } = await supabase.from('presupuestos').upsert(fila, { onConflict: 'departamento_id,anio' });
-  if (error) return { ok: false, mensaje: mensajeError(error) };
-  revalidatePath('/', 'layout');
-  return { ok: true, mensaje: 'Presupuesto guardado.' };
-}
-
 export async function crearUsuario(_p: Resultado, d: FormData): Promise<Resultado> {
   const { supabase } = await exigirRol('admin');
   const email = t(d, 'email').toLowerCase();

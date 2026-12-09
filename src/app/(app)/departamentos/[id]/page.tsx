@@ -9,10 +9,9 @@ import { Icono } from '@/components/Icono';
 export default async function Departamento({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, perfil } = await obtenerSesion();
-  const anio = new Date().getFullYear();
   const { data: saldo } = await supabase.from('v_saldos').select('*').eq('departamento_id', id).maybeSingle<Saldo>();
   if (!saldo || saldo.eliminado) notFound();
-  const [{ data: movs }, { data: pres }] = await Promise.all([
+  const [{ data: movs }] = await Promise.all([
     supabase
       .from('movimientos')
       .select(SELECT_MOVIMIENTO)
@@ -23,11 +22,8 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
       .order('id', { ascending: false })
       .limit(50)
       .returns<Movimiento[]>(),
-    supabase.from('presupuestos').select('monto').eq('departamento_id', id).eq('anio', anio).maybeSingle(),
   ]);
   const disponible = Number(saldo.disponible);
-  const presupuesto = pres ? Number(pres.monto) : null;
-  const pct = presupuesto ? Math.round((Number(saldo.salidas) / presupuesto) * 100) : null;
 
   return (
     <>
@@ -62,19 +58,6 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
           <strong>{cop(saldo.salidas)}</strong>
         </div>
       </section>
-      {presupuesto !== null && pct !== null && (
-        <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="encabezado">
-            <h2>Presupuesto {anio}</h2>
-            <span className="sub">
-              {pct}% usado de {cop(presupuesto)}
-            </span>
-          </div>
-          <div className="barra">
-            <div className={pct >= 90 ? 'alta' : ''} style={{ width: `${Math.min(pct, 100)}%` }} />
-          </div>
-        </section>
-      )}
       <section className="tarjeta">
         <h2 style={{ marginBottom: 8 }}>Últimos movimientos</h2>
         <TablaMovimientos movimientos={movs ?? []} puedeAnular={perfil.rol === 'admin'} />

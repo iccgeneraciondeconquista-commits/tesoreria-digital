@@ -8,13 +8,8 @@ const COLORES = ['#14384d', '#e0892c', '#1f7a8c', '#b45309', '#2f6f4f', '#8a5a2b
 
 export default async function Panel() {
   const { supabase, perfil } = await obtenerSesion();
-  const anio = new Date().getFullYear();
-  const [{ data: saldos }, { data: presupuestos }] = await Promise.all([
-    supabase.from('v_saldos').select('*').eq('activo', true).order('nombre').returns<Saldo[]>(),
-    supabase.from('presupuestos').select('departamento_id, monto').eq('anio', anio),
-  ]);
+  const { data: saldos } = await supabase.from('v_saldos').select('*').eq('activo', true).order('nombre').returns<Saldo[]>();
   const lista = saldos ?? [];
-  const pres = new Map((presupuestos ?? []).map((p) => [p.departamento_id, Number(p.monto)]));
   const total = lista.reduce((s, d) => s + Number(d.disponible), 0);
   const negativos = lista.filter((d) => Number(d.disponible) < 0).length;
   const entradas = lista.reduce((s, d) => s + Number(d.entradas), 0);
@@ -58,8 +53,6 @@ export default async function Panel() {
       {lista.length > 0 && (
         <section className="mosaico">
           {lista.map((d, i) => {
-            const p = pres.get(d.departamento_id);
-            const pct = p ? Math.round((Number(d.salidas) / p) * 100) : null;
             const color = COLORES[i % COLORES.length];
             return (
               <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className="tarjeta depto">
@@ -71,12 +64,9 @@ export default async function Panel() {
                   </div>
                 </div>
                 <span className={`monto ${Number(d.disponible) < 0 ? 'negativo' : ''}`}>{cop(d.disponible)}</span>
-                <div className="barra">
-                  <div className={pct !== null && pct >= 90 ? 'alta' : ''} style={{ width: `${pct === null ? 0 : Math.min(pct, 100)}%` }} />
-                </div>
                 <div className="pie">
-                  <span className="entrada">+ {cop(d.entradas)}</span>
-                  <span>{pct === null ? 'Sin presupuesto' : `${pct}% del presupuesto`}</span>
+                  <span className="entrada">Recibido: {cop(Number(d.saldo_inicial) + Number(d.entradas))}</span>
+                  <span>Gastado: {cop(d.salidas)}</span>
                 </div>
               </Link>
             );
@@ -97,13 +87,10 @@ export default async function Panel() {
                 <th className="num">Entradas</th>
                 <th className="num">Salidas</th>
                 <th className="num">Disponible</th>
-                <th>Presupuesto {anio}</th>
               </tr>
             </thead>
             <tbody>
               {lista.map((d) => {
-                const p = pres.get(d.departamento_id);
-                const pct = p ? Math.round((Number(d.salidas) / p) * 100) : null;
                 return (
                   <tr key={d.departamento_id}>
                     <td>
@@ -115,24 +102,12 @@ export default async function Panel() {
                     <td className={`num ${Number(d.disponible) < 0 ? 'negativo' : ''}`}>
                       <strong>{cop(d.disponible)}</strong>
                     </td>
-                    <td>
-                      {pct === null ? (
-                        <span className="sub">Sin presupuesto</span>
-                      ) : (
-                        <div className="fila" style={{ alignItems: 'center' }}>
-                          <div className="barra" style={{ flex: 1 }}>
-                            <div className={pct >= 90 ? 'alta' : ''} style={{ width: `${Math.min(pct, 100)}%` }} />
-                          </div>
-                          <span className="sub">{pct}%</span>
-                        </div>
-                      )}
-                    </td>
                   </tr>
                 );
               })}
               {lista.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="sub">
+                  <td colSpan={5} className="sub">
                     Aún no hay departamentos. Créelos en Administración para empezar.
                   </td>
                 </tr>
