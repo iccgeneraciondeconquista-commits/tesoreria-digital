@@ -11,9 +11,12 @@ export default async function NuevoMovimiento() {
   ]);
   return (
     <>
-      <div>
-        <span className="sub">Movimientos</span>
-        <h1>Registrar movimiento</h1>
+      <div className="encabezado">
+        <div>
+          <span className="sub">Movimientos</span>
+          <h1>Registrar movimiento</h1>
+        </div>
+        <a className="boton secundario" href="/movimientos/importar">Subir varios desde Excel</a>
       </div>
       <section className="tarjeta">
         <FormMovimiento
