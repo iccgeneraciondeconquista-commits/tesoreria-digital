@@ -63,6 +63,16 @@ export default async function Admin() {
       )}
 
       {esAdmin && (
+        <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h2>Copia de seguridad</h2>
+          <span className="sub">
+            Descarga toda la información de la tesorería en un archivo. Guárdelo en Google Drive cada semana y al cerrar cada mes.
+          </span>
+          <div><a className="boton" href="/api/respaldo">Descargar copia de seguridad</a></div>
+        </section>
+      )}
+
+      {esAdmin && (
         <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2>Usuarios</h2>
           <FormUsuario departamentos={activos} />

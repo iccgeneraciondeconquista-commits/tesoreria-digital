@@ -4,9 +4,10 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Tesorería · La Ceiba Iglesia Centro Cristiano',
   description: 'Gestión financiera de los departamentos y ministerios de la iglesia',
+  appleWebApp: { capable: true, title: 'Tesorería', statusBarStyle: 'black-translucent' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#11324a' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
