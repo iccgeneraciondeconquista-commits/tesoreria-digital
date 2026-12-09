@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { crearDepartamento, crearUsuario, eliminarUsuario, guardarPresupuesto, restablecerClave } from '@/app/admin-acciones';
+import { crearDepartamento, crearUsuario, eliminarDepartamento, eliminarUsuario, guardarPresupuesto, restablecerClave } from '@/app/admin-acciones';
 import { Aviso } from '@/components/Aviso';
 import { NOMBRE_ROL, type Rol } from '@/lib/tipos';
 
@@ -121,6 +121,28 @@ export function BotonRestablecerClave({ id }: { id: string }) {
       <input name="clave" minLength={8} required placeholder="Contraseña temporal" aria-label="Contraseña temporal" />
       <button className="boton" disabled={enviando}>Guardar</button>
       <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cerrar</button>
+      <Aviso r={r} />
+    </form>
+  );
+}
+
+export function BotonEliminarDepartamento({ id, nombre }: { id: number; nombre: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [r, accion, enviando] = useActionState(eliminarDepartamento, null);
+  if (r?.ok) return <Aviso r={r} />;
+  if (!abierto) {
+    return (
+      <button type="button" className="boton peligro" onClick={() => setAbierto(true)}>
+        Eliminar
+      </button>
+    );
+  }
+  return (
+    <form action={accion} className="fila" style={{ alignItems: 'center' }}>
+      <input type="hidden" name="id" value={id} />
+      <span>¿Eliminar {nombre}? Desaparecerá de la aplicación.</span>
+      <button className="boton peligro" disabled={enviando}>Sí, eliminar</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
       <Aviso r={r} />
     </form>
   );

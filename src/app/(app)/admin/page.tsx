@@ -2,14 +2,14 @@ import { exigirRol } from '@/lib/sesion';
 import { cop } from '@/lib/formato';
 import { NOMBRE_ROL, type Perfil, type Rol } from '@/lib/tipos';
 import { actualizarUsuario, asignarDepartamento, cambiarEstadoDepartamento } from '@/app/admin-acciones';
-import { BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormPresupuesto, FormUsuario } from './Formularios';
+import { BotonEliminarDepartamento, BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormPresupuesto, FormUsuario } from './Formularios';
 
 export default async function Admin() {
   const { supabase, perfil } = await exigirRol('admin', 'tesorero');
   const anio = new Date().getFullYear();
   const esAdmin = perfil.rol === 'admin';
   const [{ data: deps }, { data: pres }, { data: usuarios }, { data: asig }] = await Promise.all([
-    supabase.from('departamentos').select('id, nombre, codigo, activo').order('nombre'),
+    supabase.from('departamentos').select('id, nombre, codigo, activo').eq('eliminado', false).order('nombre'),
     supabase.from('presupuestos').select('departamento_id, anio, monto').gte('anio', anio - 1),
     supabase.from('perfiles').select('id, nombre, email, rol, activo').order('nombre').returns<Perfil[]>(),
     supabase.from('usuario_departamento').select('usuario_id, departamento_id'),
@@ -43,9 +43,10 @@ export default async function Admin() {
                       <form action={cambiarEstadoDepartamento} className="fila" style={{ alignItems: 'center' }}>
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="activo" value={String(!d.activo)} />
-                        <span className={d.activo ? '' : 'sub'}>{d.activo ? 'Activo' : 'Inactivo'}</span>
+                        <span className={`etiqueta ${d.activo ? 'verde' : 'roja'}`}>{d.activo ? 'Activo' : 'Inactivo'}</span>
                         <button className="boton secundario">{d.activo ? 'Inactivar' : 'Activar'}</button>
                       </form>
+                      {esAdmin && <div style={{ marginTop: 8 }}><BotonEliminarDepartamento id={d.id} nombre={d.nombre} /></div>}
                     </td>
                   </tr>
                 );

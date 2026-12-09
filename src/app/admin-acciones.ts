@@ -93,3 +93,14 @@ export async function restablecerClave(_p: Resultado, d: FormData): Promise<Resu
   revalidatePath('/admin');
   return { ok: true, mensaje: 'Contraseña restablecida. Entréguela en persona; la persona deberá cambiarla al entrar.' };
 }
+
+export async function eliminarDepartamento(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin');
+  const { data, error } = await supabase.rpc('admin_eliminar_departamento', { p_id: Number(t(d, 'id')) });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return {
+    ok: true,
+    mensaje: data === 'borrado' ? 'Departamento eliminado.' : 'Departamento eliminado. Su historial queda solo en la auditoría.',
+  };
+}

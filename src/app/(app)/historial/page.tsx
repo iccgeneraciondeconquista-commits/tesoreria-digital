@@ -8,13 +8,14 @@ type Filtros = { departamento?: string; desde?: string; hasta?: string; tipo?: s
 export default async function Historial({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
   const { supabase, perfil } = await obtenerSesion();
-  const { data: deps } = await supabase.from('departamentos').select('id, nombre').order('nombre');
+  const { data: deps } = await supabase.from('departamentos').select('id, nombre').eq('eliminado', false).order('nombre');
 
   let q = supabase
     .from('movimientos')
     .select(SELECT_MOVIMIENTO)
     .order('fecha', { ascending: false })
     .order('id', { ascending: false })
+    .eq('departamentos.eliminado', false)
     .limit(300);
   if (f.departamento) q = q.eq('departamento_id', f.departamento);
   if (f.desde) q = q.gte('fecha', f.desde);

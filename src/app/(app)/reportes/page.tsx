@@ -24,7 +24,7 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
   if (depId) q = q.eq('departamento_id', depId);
   const [{ data: movs }, { data: deps }] = await Promise.all([
     q,
-    supabase.from('departamentos').select('id, nombre').order('nombre'),
+    supabase.from('departamentos').select('id, nombre').eq('activo', true).order('nombre'),
   ]);
 
   const meses = MESES.map((m) => ({ mes: m.slice(0, 3), nombre: m, entradas: 0, salidas: 0 }));

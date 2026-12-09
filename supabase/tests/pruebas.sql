@@ -292,4 +292,32 @@ begin
   assert (select disponible from public.v_saldos where departamento_id = d) = disp - 1000, 'disponible correcto';
 end $$;
 
+-- 15) Departamentos inactivos no aceptan movimientos; eliminar borra u oculta.
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+insert into public.departamentos (nombre) values ('Temporal'), ('Viejo');
+do $$
+declare t bigint := (select id from public.departamentos where nombre = 'Temporal');
+declare v bigint := (select id from public.departamentos where nombre = 'Viejo');
+begin
+  perform public.registrar_movimiento(v, 'ingreso', 5000, date '2027-06-08', 'algo');
+  update public.departamentos set activo = false where id = v;
+  begin
+    perform public.registrar_movimiento(v, 'ingreso', 5000, date '2027-06-08', 'en inactivo');
+    raise exception 'FALLO: registró en departamento inactivo';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    perform public.registrar_traslado(1, v, 100, date '2027-06-08', 'traslado a inactivo');
+    raise exception 'FALLO: trasladó a departamento inactivo';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  assert public.admin_eliminar_departamento(t) = 'borrado', 'sin historial se borra';
+  assert not exists (select 1 from public.departamentos where id = t), 'borrado';
+  assert public.admin_eliminar_departamento(v) = 'ocultado', 'con historial se oculta';
+  assert (select eliminado from public.departamentos where id = v), 'marcado eliminado';
+  insert into public.departamentos (nombre) values ('Viejo');
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

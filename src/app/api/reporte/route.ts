@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   const desde = `${anio}-${String(mes).padStart(2, '0')}-01`;
   const sig = mes === 12 ? `${anio + 1}-01-01` : `${anio}-${String(mes + 1).padStart(2, '0')}-01`;
 
-  let qd = supabase.from('departamentos').select('id, nombre').order('nombre');
+  let qd = supabase.from('departamentos').select('id, nombre').eq('eliminado', false).order('nombre');
   if (depId) qd = qd.eq('id', depId);
   // Lo eliminado (anulado y su reverso) no cuenta en el informe.
   let qm = supabase

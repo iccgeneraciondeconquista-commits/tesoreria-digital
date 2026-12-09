@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (p.get('tipo') === 'saldos') {
-    const { data } = await supabase.from('v_saldos').select('*').order('nombre');
+    const { data } = await supabase.from('v_saldos').select('*').eq('eliminado', false).order('nombre');
     const filas = [['Departamento', 'Activo', 'Saldo inicial', 'Entradas', 'Salidas', 'Disponible']];
     for (const d of data ?? []) filas.push([d.nombre, d.activo ? 'Sí' : 'No', d.saldo_inicial, d.entradas, d.salidas, d.disponible]);
     return archivo(`saldos-${hoy}.csv`, csv(filas));
@@ -46,7 +46,8 @@ export async function GET(req: NextRequest) {
 
   let q = supabase
     .from('movimientos')
-    .select('id, fecha, tipo, naturaleza, monto, descripcion, sobregiro_autorizado_por, anulado_por, motivo_anulacion, reverso_de, departamentos(nombre), categorias(nombre)')
+    .select('id, fecha, tipo, naturaleza, monto, descripcion, sobregiro_autorizado_por, anulado_por, motivo_anulacion, reverso_de, departamentos!inner(nombre, eliminado), categorias(nombre)')
+    .eq('departamentos.eliminado', false)
     .order('fecha')
     .order('id');
   if (p.get('departamento')) q = q.eq('departamento_id', Number(p.get('departamento')));

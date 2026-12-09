@@ -17,6 +17,7 @@ export type Saldo = {
   entradas: number;
   salidas: number;
   disponible: number;
+  eliminado?: boolean;
 };
 
 export type Movimiento = {

@@ -11,7 +11,7 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
   const { supabase, perfil } = await obtenerSesion();
   const anio = new Date().getFullYear();
   const { data: saldo } = await supabase.from('v_saldos').select('*').eq('departamento_id', id).maybeSingle<Saldo>();
-  if (!saldo) notFound();
+  if (!saldo || saldo.eliminado) notFound();
   const [{ data: movs }, { data: pres }] = await Promise.all([
     supabase
       .from('movimientos')
