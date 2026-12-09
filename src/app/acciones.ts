@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { exigirRol, mensajeError } from '@/lib/sesion';
+import { exigirRol, mensajeError, obtenerSesion } from '@/lib/sesion';
 
 export type Resultado = { ok: boolean; mensaje: string } | null;
 
@@ -94,4 +94,21 @@ export async function reabrirMes(_p: Resultado, d: FormData): Promise<Resultado>
   if (error) return { ok: false, mensaje: mensajeError(error) };
   revalidatePath('/', 'layout');
   return { ok: true, mensaje: 'Mes reabierto.' };
+}
+
+export async function cambiarClave(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await obtenerSesion({ permitirClaveTemporal: true });
+  const clave = String(d.get('clave') ?? '');
+  if (clave.length < 8) return { ok: false, mensaje: 'La contraseña debe tener al menos 8 caracteres.' };
+  if (clave !== String(d.get('clave2') ?? '')) return { ok: false, mensaje: 'Las dos contraseñas no coinciden.' };
+  const { error } = await supabase.auth.updateUser({ password: clave });
+  if (error) {
+    return {
+      ok: false,
+      mensaje: error.message.includes('different') ? 'La nueva contraseña debe ser distinta de la anterior.' : mensajeError(error),
+    };
+  }
+  await supabase.rpc('clave_cambiada');
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Contraseña guardada. Ya puede usar la aplicación normalmente.' };
 }

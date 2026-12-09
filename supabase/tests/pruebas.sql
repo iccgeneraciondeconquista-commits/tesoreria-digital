@@ -257,4 +257,26 @@ do $$ begin
 end $$;
 reset role;
 
+-- 13) Contraseñas: el usuario creado por el admin debe cambiarla; el admin la restablece.
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+do $$
+declare v uuid;
+begin
+  v := public.admin_crear_usuario('clave@iglesia.test', 'temporal-123', 'Clave', 'auditor');
+  assert (select debe_cambiar_clave from public.perfiles where id = v), 'debe cambiar la temporal';
+  perform set_config('request.jwt.claim.sub', v::text, false);
+  perform public.clave_cambiada();
+  assert not (select debe_cambiar_clave from public.perfiles where id = v), 'marcada como cambiada';
+  begin
+    perform public.admin_restablecer_clave(v, 'otra-clave-1');
+    raise exception 'FALLO: un auditor restableció una clave';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+  perform public.admin_restablecer_clave(v, 'otra-clave-1');
+  assert (select debe_cambiar_clave from public.perfiles where id = v), 'tras restablecer debe cambiarla';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

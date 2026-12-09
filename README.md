@@ -75,7 +75,7 @@ npm run build
 
 ```bash
 createdb tesoreria_pruebas
-cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/migrations/0004_permisos_registro.sql supabase/tests/pruebas.sql \
+cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/migrations/0004_permisos_registro.sql supabase/migrations/0005_contrasenas.sql supabase/tests/pruebas.sql \
   | psql -d tesoreria_pruebas -v ON_ERROR_STOP=1
 ```
 

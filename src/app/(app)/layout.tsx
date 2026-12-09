@@ -5,7 +5,7 @@ import { NOMBRE_ROL } from '@/lib/tipos';
 import { cerrarSesion } from '@/app/login/actions';
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  const { perfil } = await obtenerSesion();
+  const { perfil } = await obtenerSesion({ permitirClaveTemporal: true });
   const r = perfil.rol;
   const veTodo = r !== 'lider';
   const enlaces: Enlace[] = [
@@ -15,6 +15,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado' }] : []),
     ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo' }] : []),
     ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes' }] : []),
+    { href: '/cuenta', texto: 'Mi cuenta', icono: 'usuarios' },
   ];
   const iniciales = perfil.nombre
     .split(/\s+/)

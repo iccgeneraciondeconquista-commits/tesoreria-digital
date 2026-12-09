@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { crearCliente } from '@/lib/supabase/server';
 import type { Perfil, Rol } from '@/lib/tipos';
 
-export async function obtenerSesion() {
+/** permitirClaveTemporal: no enviar a /cuenta aunque deba cambiar la contraseña. */
+export async function obtenerSesion({ permitirClaveTemporal = false } = {}) {
   const supabase = await crearCliente();
   const {
     data: { user },
@@ -10,13 +11,14 @@ export async function obtenerSesion() {
   if (!user) redirect('/login');
   const { data: perfil } = await supabase
     .from('perfiles')
-    .select('id, nombre, email, rol, activo')
+    .select('id, nombre, email, rol, activo, debe_cambiar_clave')
     .eq('id', user.id)
     .single<Perfil>();
   if (!perfil || !perfil.activo) {
     await supabase.auth.signOut();
     redirect('/login?error=inactivo');
   }
+  if (perfil.debe_cambiar_clave && !permitirClaveTemporal) redirect('/cuenta');
   return { supabase, perfil };
 }
 

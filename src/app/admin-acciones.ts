@@ -85,3 +85,11 @@ export async function asignarDepartamento(d: FormData) {
   }
   revalidatePath('/admin');
 }
+
+export async function restablecerClave(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin');
+  const { error } = await supabase.rpc('admin_restablecer_clave', { p_id: t(d, 'id'), p_clave: t(d, 'clave') });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/admin');
+  return { ok: true, mensaje: 'Contraseña restablecida. Entréguela en persona; la persona deberá cambiarla al entrar.' };
+}

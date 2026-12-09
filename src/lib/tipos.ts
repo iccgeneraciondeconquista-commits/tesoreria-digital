@@ -6,6 +6,7 @@ export type Perfil = {
   email: string;
   rol: Rol;
   activo: boolean;
+  debe_cambiar_clave?: boolean;
 };
 
 export type Saldo = {

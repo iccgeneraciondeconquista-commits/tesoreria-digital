@@ -2,7 +2,7 @@ import { exigirRol } from '@/lib/sesion';
 import { cop } from '@/lib/formato';
 import { NOMBRE_ROL, type Perfil, type Rol } from '@/lib/tipos';
 import { actualizarUsuario, asignarDepartamento, cambiarEstadoDepartamento } from '@/app/admin-acciones';
-import { BotonEliminarUsuario, FormDepartamento, FormPresupuesto, FormUsuario } from './Formularios';
+import { BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormPresupuesto, FormUsuario } from './Formularios';
 
 export default async function Admin() {
   const { supabase, perfil } = await exigirRol('admin', 'tesorero');
@@ -87,7 +87,10 @@ export default async function Admin() {
                           </select>
                           <button className="boton secundario">Guardar</button>
                         </form>
-                        {u.id !== perfil.id && <BotonEliminarUsuario id={u.id} nombre={u.nombre} />}
+                        <div className="fila" style={{ marginTop: 8 }}>
+                          <BotonRestablecerClave id={u.id} />
+                          {u.id !== perfil.id && <BotonEliminarUsuario id={u.id} nombre={u.nombre} />}
+                        </div>
                       </td>
                       <td>
                         <div className="fila">
