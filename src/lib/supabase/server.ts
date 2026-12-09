@@ -1,3 +1,4 @@
+import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
@@ -5,8 +6,8 @@ import { cookies } from 'next/headers';
 export async function crearCliente() {
   const cookieStore = await cookies();
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_KEY,
     {
       cookies: {
         getAll() {
@@ -28,7 +29,7 @@ export async function crearCliente() {
 export function crearClienteAdmin() {
   const clave = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!clave) throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY en el servidor.');
-  return createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, clave, {
+  return createAdminClient(SUPABASE_URL, clave, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

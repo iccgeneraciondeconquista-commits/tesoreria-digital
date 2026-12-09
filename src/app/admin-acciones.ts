@@ -48,8 +48,12 @@ export async function crearUsuario(_p: Resultado, d: FormData): Promise<Resultad
   let admin;
   try {
     admin = crearClienteAdmin();
-  } catch (e) {
-    return { ok: false, mensaje: mensajeError(e) };
+  } catch {
+    return {
+      ok: false,
+      mensaje:
+        'Para crear usuarios desde aquí falta la clave secreta en Vercel. Mientras tanto, créelo en Supabase > Authentication > Users > Add user y luego asígnele el perfil aquí abajo.',
+    };
   }
   const { data, error } = await admin.auth.admin.createUser({
     email,
