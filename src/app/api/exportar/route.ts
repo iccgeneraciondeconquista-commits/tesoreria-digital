@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   let q = supabase
     .from('movimientos')
-    .select('id, fecha, tipo, naturaleza, monto, descripcion, sobregiro_autorizado_por, anulado_por, motivo_anulacion, reverso_de, departamentos!inner(nombre, eliminado), categorias(nombre)')
+    .select('id, fecha, tipo, naturaleza, monto, descripcion, sobregiro_autorizado_por, anulado_por, motivo_anulacion, reverso_de, departamentos!inner(nombre, eliminado), categorias(nombre), cuentas(nombre)')
     .eq('departamentos.eliminado', false)
     .order('fecha')
     .order('id');
@@ -57,13 +57,14 @@ export async function GET(req: NextRequest) {
   if (p.get('eliminados') !== '1') q = q.is('anulado_por', null).neq('tipo', 'reverso');
   const { data } = await q;
   const filas: (string | number | null)[][] = [
-    ['N.º', 'Fecha', 'Departamento', 'Tipo', 'Categoría', 'Descripción', 'Entrada', 'Salida', 'Sobregiro autorizado por', 'Estado'],
+    ['N.º', 'Fecha', 'Departamento', 'Tipo', 'Categoría', 'Caja o banco', 'Descripción', 'Entrada', 'Salida', 'Sobregiro autorizado por', 'Estado'],
   ];
   for (const m of data ?? []) {
     const dep = m.departamentos as unknown as { nombre: string } | null;
     const cat = m.categorias as unknown as { nombre: string } | null;
+    const cta = m.cuentas as unknown as { nombre: string } | null;
     filas.push([
-      m.id, m.fecha, dep?.nombre ?? '', NOMBRE_TIPO[m.tipo] ?? m.tipo, cat?.nombre ?? '', m.descripcion,
+      m.id, m.fecha, dep?.nombre ?? '', NOMBRE_TIPO[m.tipo] ?? m.tipo, cat?.nombre ?? '', cta?.nombre ?? '', m.descripcion,
       m.naturaleza === 'entrada' ? m.monto : '', m.naturaleza === 'salida' ? m.monto : '',
       m.sobregiro_autorizado_por,
       m.anulado_por ? `Anulado (${m.motivo_anulacion})` : m.reverso_de ? `Reverso del N.º ${m.reverso_de}` : 'Vigente',

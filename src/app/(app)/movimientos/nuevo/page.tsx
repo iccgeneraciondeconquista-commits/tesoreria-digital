@@ -4,9 +4,10 @@ import { hoyBogota } from '@/lib/formato';
 
 export default async function NuevoMovimiento() {
   const { supabase } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
-  const [{ data: deps }, { data: cats }] = await Promise.all([
+  const [{ data: deps }, { data: cats }, { data: cuentas }] = await Promise.all([
     supabase.from('v_saldos').select('departamento_id, nombre, disponible').eq('activo', true).order('nombre'),
     supabase.from('categorias').select('id, nombre, tipo').eq('activo', true).order('nombre'),
+    supabase.from('cuentas').select('id, nombre').eq('activo', true).order('id'),
   ]);
   return (
     <>
@@ -18,6 +19,7 @@ export default async function NuevoMovimiento() {
         <FormMovimiento
           departamentos={(deps ?? []).map((d) => ({ id: d.departamento_id, nombre: d.nombre, disponible: Number(d.disponible) }))}
           categorias={cats ?? []}
+          cuentas={cuentas ?? []}
           hoy={hoyBogota()}
         />
       </section>

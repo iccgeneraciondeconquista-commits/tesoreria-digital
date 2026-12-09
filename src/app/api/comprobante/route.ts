@@ -1,0 +1,82 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { renderToBuffer } from '@react-pdf/renderer';
+import { crearCliente } from '@/lib/supabase/server';
+import { NOMBRE_TIPO } from '@/lib/tipos';
+import { Comprobante } from '@/lib/comprobante-pdf';
+
+export const runtime = 'nodejs';
+
+type Fila = {
+  id: number;
+  tipo: string;
+  naturaleza: 'entrada' | 'salida';
+  monto: number;
+  fecha: string;
+  descripcion: string;
+  anulado_por: number | null;
+  motivo_anulacion: string | null;
+  creado_en: string;
+  departamentos: { nombre: string; eliminado: boolean } | null;
+  categorias: { nombre: string } | null;
+  cuentas: { nombre: string } | null;
+  perfiles: { nombre: string } | null;
+};
+
+// Comprobante en PDF de un movimiento: recibo de caja (entradas) o comprobante de egreso (salidas).
+export async function GET(req: NextRequest) {
+  const supabase = await crearCliente();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new NextResponse('No autorizado', { status: 401 });
+  const id = Number(req.nextUrl.searchParams.get('id'));
+  if (!id) return new NextResponse('Falta el movimiento', { status: 400 });
+
+  // La seguridad de la base de datos solo devuelve movimientos que este usuario puede ver.
+  const { data: m } = await supabase
+    .from('movimientos')
+    .select(
+      'id, tipo, naturaleza, monto, fecha, descripcion, anulado_por, motivo_anulacion, creado_en, departamentos(nombre, eliminado), categorias(nombre), cuentas(nombre), perfiles!movimientos_creado_por_fkey(nombre)',
+    )
+    .eq('id', id)
+    .maybeSingle<Fila>();
+  if (!m || m.tipo === 'reverso' || m.departamentos?.eliminado) {
+    return new NextResponse('No encontrado', { status: 404 });
+  }
+
+  let logo: Buffer | null = null;
+  try {
+    const res = await fetch(new URL('/logo-ceiba-completo.png', req.nextUrl.origin));
+    if (res.ok) logo = Buffer.from(await res.arrayBuffer());
+  } catch {
+    logo = null;
+  }
+
+  const entrada = m.naturaleza === 'entrada';
+  const numero = `${entrada ? 'RC' : 'CE'}-${String(m.id).padStart(6, '0')}`;
+  const [a, mm, dd] = m.fecha.split('-');
+  const bogota = (d: Date) => d.toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' });
+  const pdf = await renderToBuffer(
+    Comprobante({
+      logo,
+      generadoEn: bogota(new Date()),
+      d: {
+        numero,
+        entrada,
+        fecha: `${dd}/${mm}/${a}`,
+        monto: Number(m.monto),
+        departamento: m.departamentos?.nombre ?? '',
+        concepto: m.descripcion,
+        tipo: NOMBRE_TIPO[m.tipo] ?? m.tipo,
+        categoria: m.categorias?.nombre ?? null,
+        cuenta: m.cuentas?.nombre ?? null,
+        registro: m.perfiles?.nombre ?? '',
+        registradoEn: bogota(new Date(m.creado_en)),
+        eliminado: m.anulado_por ? m.motivo_anulacion ?? 'sin motivo' : null,
+      },
+    }),
+  );
+  return new NextResponse(new Uint8Array(pdf), {
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${numero}.pdf"` },
+  });
+}

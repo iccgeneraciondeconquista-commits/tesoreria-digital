@@ -13,6 +13,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     { href: '/movimientos/nuevo', texto: 'Registrar movimiento', icono: 'mas' },
     { href: '/historial', texto: 'Historial', icono: 'historial' },
     { href: '/reportes', texto: 'Reportes', icono: 'grafica' },
+    ...(veTodo ? [{ href: '/cuentas', texto: 'Caja y banco', icono: 'banco' }] : []),
     ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado' }] : []),
     ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo' }] : []),
     ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes' }] : []),

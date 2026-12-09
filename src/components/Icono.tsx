@@ -12,6 +12,7 @@ const TRAZOS: Record<string, string> = {
   arriba: 'M7 17L17 7M9 7h8v8',
   abajo: 'M17 7L7 17M15 17H7V9',
   alerta: 'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  banco: 'M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18M12 3l9 5H3z',
   descarga: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   grafica: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   usuarios: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',

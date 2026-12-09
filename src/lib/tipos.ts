@@ -35,6 +35,7 @@ export type Movimiento = {
   creado_en: string;
   departamentos?: { nombre: string } | null;
   categorias?: { nombre: string } | null;
+  cuentas?: { nombre: string } | null;
   perfiles?: { nombre: string } | null;
   soportes?: { id: number; ruta: string; nombre_archivo: string }[];
 };

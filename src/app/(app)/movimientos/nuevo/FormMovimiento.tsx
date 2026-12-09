@@ -7,6 +7,7 @@ import { cop } from '@/lib/formato';
 
 type Dep = { id: number; nombre: string; disponible: number };
 type Cat = { id: number; nombre: string; tipo: string };
+type Cuenta = { id: number; nombre: string };
 
 const TIPOS = [
   { v: 'gasto', t: 'Gasto' },
@@ -17,7 +18,17 @@ const TIPOS = [
   { v: 'ajuste_salida', t: 'Ajuste en contra' },
 ];
 
-export function FormMovimiento({ departamentos, categorias, hoy }: { departamentos: Dep[]; categorias: Cat[]; hoy: string }) {
+export function FormMovimiento({
+  departamentos,
+  categorias,
+  cuentas,
+  hoy,
+}: {
+  departamentos: Dep[];
+  categorias: Cat[];
+  cuentas: Cuenta[];
+  hoy: string;
+}) {
   const [r, accion, enviando] = useActionState(registrarMovimiento, null);
   const [tipo, setTipo] = useState('gasto');
   const [dep, setDep] = useState<number>(departamentos[0]?.id ?? 0);
@@ -37,6 +48,11 @@ export function FormMovimiento({ departamentos, categorias, hoy }: { departament
   return (
     <form className="formulario" action={accion} key={r?.ok ? Math.random() : 'f'}>
       <Aviso r={r} />
+      {r?.ok && r.id && (
+        <a className="boton secundario" href={`/api/comprobante?id=${r.id}`} target="_blank" rel="noreferrer">
+          Descargar comprobante en PDF
+        </a>
+      )}
       <div className="campo">
         <label htmlFor="tipo">Tipo de movimiento</label>
         <select id="tipo" name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -59,6 +75,17 @@ export function FormMovimiento({ departamentos, categorias, hoy }: { departament
           <select id="destino" name="destino">
             {departamentos.filter((d) => d.id !== dep).map((d) => (
               <option key={d.id} value={d.id}>{d.nombre}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {tipo !== 'traslado' && (
+        <div className="campo">
+          <label htmlFor="cuenta">{sale ? '¿De dónde sale el dinero?' : '¿Dónde entra el dinero?'}</label>
+          <select id="cuenta" name="cuenta" required defaultValue={cuentas.length === 1 ? cuentas[0].id : ''}>
+            {cuentas.length !== 1 && <option value="">Elija caja o banco…</option>}
+            {cuentas.map((c) => (
+              <option key={c.id} value={c.id}>{c.nombre}</option>
             ))}
           </select>
         </div>

@@ -34,12 +34,21 @@ export function TablaMovimientos({
                 {mostrarDepartamento && <td>{m.departamentos?.nombre}</td>}
                 <td>
                   <span className={anulado ? 'anulado' : ''}>{m.descripcion}</span>
-                  {m.categorias?.nombre && <div className="sub">{m.categorias.nombre}</div>}
+                  {(m.categorias?.nombre || m.cuentas?.nombre) && (
+                    <div className="sub">{[m.categorias?.nombre, m.cuentas?.nombre].filter(Boolean).join(' · ')}</div>
+                  )}
                   {anulado && <div><span className="etiqueta roja">Eliminado: {m.motivo_anulacion}</span></div>}
                   {m.tipo === 'reverso' && m.motivo_anulacion && <div className="sub">Motivo: {m.motivo_anulacion}</div>}
                   {m.sobregiro_autorizado_por && (
                     <div>
                       <span className="etiqueta roja">Sobregiro autorizado por {m.sobregiro_autorizado_por}</span>
+                    </div>
+                  )}
+                  {m.tipo !== 'reverso' && !m.tipo.startsWith('traslado') && !anulado && (
+                    <div>
+                      <a href={`/api/comprobante?id=${m.id}`} target="_blank" rel="noreferrer">
+                        Comprobante PDF
+                      </a>
                     </div>
                   )}
                   {m.soportes?.map((s) => (

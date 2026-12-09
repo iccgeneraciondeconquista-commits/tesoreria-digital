@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 const TABLAS: [string, string[]][] = [
   ['perfiles', ['id']], ['departamentos', ['id']], ['usuario_departamento', ['usuario_id', 'departamento_id']],
   ['categorias', ['id']], ['periodos', ['anio', 'mes']], ['presupuestos', ['id']], ['movimientos', ['id']],
-  ['soportes', ['id']], ['cierres', ['anio', 'mes', 'departamento_id']], ['auditoria', ['id']],
+  ['soportes', ['id']], ['cierres', ['anio', 'mes', 'departamento_id']], ['cuentas', ['id']], ['traslados_cuenta', ['id']], ['conciliaciones', ['id']], ['auditoria', ['id']],
 ];
 
 // Copia de seguridad completa (solo administrador): todas las tablas en un archivo JSON.

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { exigirRol, mensajeError, obtenerSesion } from '@/lib/sesion';
 
-export type Resultado = { ok: boolean; mensaje: string } | null;
+export type Resultado = { ok: boolean; mensaje: string; id?: number } | null;
 
 function texto(d: FormData, k: string) {
   return String(d.get(k) ?? '').trim();
@@ -38,7 +38,10 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     return { ok: true, mensaje: 'Traslado registrado.' };
   }
 
-  const { data: id, error } = await supabase.rpc('registrar_movimiento', {
+  const cuenta = Number(texto(d, 'cuenta'));
+  if (!cuenta) return { ok: false, mensaje: 'Elija la cuenta: de dónde sale o a dónde entra el dinero (caja o banco).' };
+  const { data: id, error } = await supabase.rpc('registrar_movimiento_cuenta', {
+    p_cuenta_id: cuenta,
     p_departamento_id: departamento,
     p_tipo: tipo,
     p_monto: valor,
@@ -64,7 +67,7 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     if (e2) return { ok: false, mensaje: `El movimiento se registró, pero el soporte no quedó enlazado: ${e2.message}` };
   }
   revalidatePath('/', 'layout');
-  return { ok: true, mensaje: 'Movimiento registrado.' };
+  return { ok: true, mensaje: 'Movimiento registrado.', id: Number(id) };
 }
 
 export async function anularMovimiento(_p: Resultado, d: FormData): Promise<Resultado> {
@@ -111,4 +114,87 @@ export async function cambiarClave(_p: Resultado, d: FormData): Promise<Resultad
   await supabase.rpc('clave_cambiada');
   revalidatePath('/', 'layout');
   return { ok: true, mensaje: 'Contraseña guardada. Ya puede usar la aplicación normalmente.' };
+}
+
+// ---------- Caja y banco ----------
+export async function crearCuenta(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const nombre = texto(d, 'nombre');
+  const tipo = texto(d, 'tipo');
+  if (!nombre) return { ok: false, mensaje: 'Escriba el nombre de la cuenta.' };
+  const { error } = await supabase.from('cuentas').insert({ nombre, tipo, detalle: texto(d, 'detalle') || null });
+  if (error) return { ok: false, mensaje: error.code === '23505' ? 'Ya existe una cuenta con ese nombre.' : mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Cuenta creada.' };
+}
+
+export async function cambiarEstadoCuenta(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const { error } = await supabase
+    .from('cuentas')
+    .update({ activo: texto(d, 'activo') === 'si' })
+    .eq('id', Number(texto(d, 'id')));
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Listo.' };
+}
+
+export async function trasladarEntreCuentas(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const origen = Number(texto(d, 'origen'));
+  const destino = Number(texto(d, 'destino'));
+  const valor = monto(d);
+  if (!origen || !destino || !valor || !texto(d, 'fecha') || !texto(d, 'descripcion')) {
+    return { ok: false, mensaje: 'Complete las dos cuentas, monto, fecha y descripción.' };
+  }
+  if (origen === destino) return { ok: false, mensaje: 'Las dos cuentas deben ser distintas.' };
+  const { error } = await supabase.rpc('registrar_traslado_cuenta', {
+    p_origen: origen,
+    p_destino: destino,
+    p_monto: valor,
+    p_fecha: texto(d, 'fecha'),
+    p_descripcion: texto(d, 'descripcion'),
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Traslado entre cuentas registrado.' };
+}
+
+export async function eliminarTrasladoCuenta(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin');
+  const { error } = await supabase.rpc('anular_traslado_cuenta', {
+    p_id: Number(texto(d, 'id')),
+    p_motivo: texto(d, 'motivo'),
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Traslado eliminado.' };
+}
+
+export async function conciliarCuenta(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const cuenta = Number(texto(d, 'cuenta'));
+  const fecha = texto(d, 'fecha');
+  const bruto = texto(d, 'saldo').replace(/[^\d,-]/g, '').replace(',', '.');
+  const saldo = Number(bruto);
+  if (!cuenta || !fecha || bruto === '' || Number.isNaN(saldo)) {
+    return { ok: false, mensaje: 'Complete la cuenta, la fecha y el saldo del extracto.' };
+  }
+  const { data: id, error } = await supabase.rpc('conciliar_cuenta', {
+    p_cuenta: cuenta,
+    p_fecha: fecha,
+    p_saldo_extracto: saldo,
+    p_nota: texto(d, 'nota') || null,
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  const { data: c } = await supabase.from('conciliaciones').select('diferencia').eq('id', id).maybeSingle();
+  revalidatePath('/', 'layout');
+  const dif = Number(c?.diferencia ?? 0);
+  return {
+    ok: true,
+    mensaje:
+      dif === 0
+        ? '¡Cuadra! El saldo de la app es igual al del extracto.'
+        : `Quedó guardada. Hay una diferencia de ${dif.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}: revise qué falta registrar.`,
+  };
 }
