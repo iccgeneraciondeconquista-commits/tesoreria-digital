@@ -42,17 +42,17 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
           <span className="titulo">Saldo disponible</span>
           <strong className={disponible < 0 ? 'negativo' : ''}>{cop(disponible)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-azul">
           <span className="icono"><Icono nombre="chispa" /></span>
           <span className="titulo">Saldo inicial</span>
           <strong>{cop(saldo.saldo_inicial)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-verde">
           <span className="icono verde"><Icono nombre="arriba" /></span>
           <span className="titulo">Recibido</span>
           <strong className="entrada">{cop(saldo.entradas)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-naranja">
           <span className="icono dorado"><Icono nombre="abajo" /></span>
           <span className="titulo">Gastado</span>
           <strong>{cop(saldo.salidas)}</strong>

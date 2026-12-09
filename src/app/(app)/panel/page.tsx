@@ -1,10 +1,11 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { obtenerSesion } from '@/lib/sesion';
 import { cop } from '@/lib/formato';
 import type { Saldo } from '@/lib/tipos';
 import { Icono } from '@/components/Icono';
 
-const COLORES = ['#14384d', '#e0892c', '#1f7a8c', '#b45309', '#2f6f4f', '#8a5a2b', '#1f5a78', '#d97706', '#3d5a6c', '#a3480f'];
+const COLORES = ['#1f7a8c', '#e0892c', '#10a37f', '#c2410c', '#2563a8', '#b4234a', '#14384d', '#d97706', '#0f8f8a', '#7c4dbd'];
 
 export default async function Panel() {
   const { supabase, perfil } = await obtenerSesion();
@@ -34,17 +35,17 @@ export default async function Panel() {
           <span className="titulo">Disponible total</span>
           <strong className={total < 0 ? 'negativo' : ''}>{cop(total)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-verde">
           <span className="icono verde"><Icono nombre="arriba" /></span>
           <span className="titulo">Total recibido</span>
           <strong className="entrada">{cop(entradas)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-naranja">
           <span className="icono dorado"><Icono nombre="abajo" /></span>
           <span className="titulo">Total gastado</span>
           <strong>{cop(salidas)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className={`tarjeta cifra ${negativos ? 'tono-morado' : 'tono-azul'}`}>
           <span className={`icono ${negativos ? 'rojo' : ''}`}><Icono nombre={negativos ? 'alerta' : 'depto'} /></span>
           <span className="titulo">{negativos ? 'Departamentos en negativo' : 'Departamentos activos'}</span>
           <strong className={negativos ? 'negativo' : ''}>{negativos || lista.length}</strong>
@@ -54,16 +55,21 @@ export default async function Panel() {
         <section className="mosaico">
           {lista.map((d, i) => {
             const color = COLORES[i % COLORES.length];
+            const recibido = Number(d.saldo_inicial) + Number(d.entradas);
+            const pct = recibido > 0 ? Math.min(100, Math.round((Number(d.salidas) / recibido) * 100)) : 0;
             return (
-              <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className="tarjeta depto">
+              <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className="tarjeta depto" style={{ '--color': color } as CSSProperties}>
                 <div className="cabeza">
-                  <span className="inicial" style={{ background: color }}>{d.nombre.charAt(0).toUpperCase()}</span>
+                  <span className="inicial">{d.nombre.charAt(0).toUpperCase()}</span>
                   <div>
                     <strong>{d.nombre}</strong>
                     <div className="sub">Disponible</div>
                   </div>
                 </div>
                 <span className={`monto ${Number(d.disponible) < 0 ? 'negativo' : ''}`}>{cop(d.disponible)}</span>
+                <div className="uso" title="Parte de lo recibido que ya se gastó">
+                  <div style={{ width: `${pct}%` }} />
+                </div>
                 <div className="pie">
                   <span className="entrada">Recibido: {cop(Number(d.saldo_inicial) + Number(d.entradas))}</span>
                   <span>Gastado: {cop(d.salidas)}</span>

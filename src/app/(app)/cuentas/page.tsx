@@ -52,9 +52,9 @@ export default async function Cuentas() {
           <span className="titulo">Total en caja y bancos</span>
           <strong className={total < 0 ? 'negativo' : ''}>{cop(total)}</strong>
         </div>
-        {cuentas.map((c) => (
-          <div key={c.id} className="tarjeta cifra" style={{ opacity: c.activo ? 1 : 0.6 }}>
-            <span className="icono dorado"><Icono nombre={c.tipo === 'efectivo' ? 'billetera' : 'banco'} /></span>
+        {cuentas.map((c, i) => (
+          <div key={c.id} className={`tarjeta cifra ${['tono-azul', 'tono-verde', 'tono-naranja'][i % 3]}`} style={{ opacity: c.activo ? 1 : 0.6 }}>
+            <span className="icono"><Icono nombre={c.tipo === 'efectivo' ? 'billetera' : 'banco'} /></span>
             <span className="titulo">
               {c.nombre}
               {!c.activo && <> · <span className="etiqueta roja">Inactiva</span></>}

@@ -68,12 +68,12 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
       </form>
 
       <section className="cifras">
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-verde">
           <span className="icono verde"><Icono nombre="arriba" /></span>
           <span className="titulo">Entradas de {anio}</span>
           <strong className="entrada">{cop(totalE)}</strong>
         </div>
-        <div className="tarjeta cifra">
+        <div className="tarjeta cifra tono-naranja">
           <span className="icono dorado"><Icono nombre="abajo" /></span>
           <span className="titulo">Salidas de {anio}</span>
           <strong>{cop(totalS)}</strong>

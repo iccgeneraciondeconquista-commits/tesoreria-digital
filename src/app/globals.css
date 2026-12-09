@@ -197,3 +197,79 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #1f5a78
   .login .lado h2 { font-size: 28px; }
   .login .ventajas { display: none; }
 }
+
+/* =========================================================
+   Versión más llamativa (dic. 2026): fondo con color, banner en cada página,
+   tarjetas de colores, mosaico con franjas y tablas con encabezado oscuro.
+   ========================================================= */
+body {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(224, 137, 44, 0.16), transparent 60%),
+    radial-gradient(800px 600px at -10% 30%, rgba(31, 122, 140, 0.12), transparent 60%),
+    var(--fondo);
+  background-attachment: fixed;
+}
+
+/* Banner de cada página: el primer bloque del contenido. */
+.contenido > div:first-child {
+  position: relative; overflow: hidden; border-radius: 24px; padding: 30px 32px; color: #fff;
+  background: linear-gradient(120deg, #0c2433 0%, #14384d 45%, #1f7a8c 100%);
+  box-shadow: 0 18px 44px rgba(17, 52, 71, 0.28);
+}
+.contenido > div:first-child::before,
+.contenido > div:first-child::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.contenido > div:first-child::before { width: 340px; height: 340px; right: -90px; top: -170px; background: rgba(240, 160, 75, 0.35); filter: blur(2px); }
+.contenido > div:first-child::after { width: 200px; height: 200px; right: 180px; bottom: -150px; background: rgba(255, 255, 255, 0.08); }
+.contenido > div:first-child > * { position: relative; z-index: 1; }
+.contenido > div:first-child h1 { color: #fff; font-size: 34px; }
+.contenido > div:first-child .sub { color: #ffc98a !important; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-weight: 700; }
+.contenido > div:first-child .boton.secundario { background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(4px); }
+.contenido > div:first-child .boton.secundario:hover { background: rgba(255, 255, 255, 0.24); }
+.contenido > div:first-child a:not(.boton) { color: #ffc98a; }
+@media (max-width: 860px) {
+  .contenido > div:first-child { padding: 22px 20px; border-radius: 18px; }
+  .contenido > div:first-child h1 { font-size: 26px; }
+}
+
+/* Tarjetas de cifras con color de fondo. */
+.cifra.tono-verde, .cifra.tono-naranja, .cifra.tono-azul, .cifra.tono-morado { color: #fff; border: 0; }
+.cifra.tono-verde { background: linear-gradient(135deg, #10b981 0%, #047857 100%); box-shadow: 0 14px 32px rgba(4, 120, 87, 0.3); }
+.cifra.tono-naranja { background: linear-gradient(135deg, #f5a54a 0%, #d9700f 100%); box-shadow: 0 14px 32px rgba(217, 112, 15, 0.32); }
+.cifra.tono-azul { background: linear-gradient(135deg, #2b9bb3 0%, #17607a 100%); box-shadow: 0 14px 32px rgba(23, 96, 122, 0.3); }
+.cifra.tono-morado { background: linear-gradient(135deg, #e0577a 0%, #b4234a 100%); box-shadow: 0 14px 32px rgba(180, 35, 74, 0.3); }
+.cifra[class*='tono-'] .titulo, .cifra[class*='tono-'] > span:first-child, .cifra[class*='tono-'] .sub { color: rgba(255, 255, 255, 0.85); }
+.cifra[class*='tono-'] strong, .cifra[class*='tono-'] .entrada, .cifra[class*='tono-'] .negativo { color: #fff; }
+.cifra[class*='tono-'] .icono { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.cifra[class*='tono-']::after { content: ''; position: absolute; width: 150px; height: 150px; border-radius: 50%; right: -50px; top: -60px; background: rgba(255, 255, 255, 0.12); }
+.cifra { transition: transform 0.15s; }
+.cifra:hover { transform: translateY(-2px); }
+
+/* Mosaico: franja superior y barra con el color de cada departamento. */
+.depto { --color: #14384d; border-top: 5px solid var(--color); position: relative; overflow: hidden; }
+.depto::after { content: ''; position: absolute; width: 130px; height: 130px; border-radius: 50%; right: -45px; top: -55px; background: var(--color); opacity: 0.09; }
+.depto .inicial { background: var(--color); box-shadow: 0 8px 18px color-mix(in srgb, var(--color) 40%, transparent); }
+.depto .monto { color: var(--color); }
+.depto .monto.negativo { color: var(--rojo); }
+.depto .uso { height: 8px; border-radius: 999px; background: #edf0f3; overflow: hidden; }
+.depto .uso div { height: 100%; border-radius: 999px; background: var(--color); }
+
+/* Títulos de sección con acento naranja. */
+.tarjeta > h2:first-child, .tarjeta > .encabezado > h2:first-child { display: flex; align-items: center; gap: 10px; }
+.tarjeta > h2:first-child::before, .tarjeta > .encabezado > h2:first-child::before {
+  content: ''; width: 6px; height: 22px; border-radius: 4px; background: linear-gradient(180deg, #f0a04b, #c56a12); flex: none;
+}
+
+/* Tablas con encabezado oscuro y filas alternas. */
+th { background: #14384d; color: #e6f0f5; }
+tbody tr:nth-child(even) td { background: #fafbfc; }
+tbody tr:hover td { background: #fff6ec; }
+.cifra[class*='tono-'] .boton.secundario { background: rgba(255, 255, 255, 0.18); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); align-self: flex-start; min-height: 36px; position: relative; z-index: 1; }
+.grande::after { right: -50px; bottom: -100px; }
+@media (max-width: 600px) {
+  .cifras { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cifras .grande, .cifras > .grande ~ .cifra:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .cifra { padding: 16px; }
+  .cifra strong { font-size: 19px; }
+  .cifras .grande strong { font-size: 28px; }
+  .cifra .icono { width: 36px; height: 36px; }
+}
