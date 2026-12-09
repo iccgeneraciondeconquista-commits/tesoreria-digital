@@ -461,7 +461,7 @@ declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
 declare banco bigint := (select id from public.cuentas where nombre = 'Bancolombia ahorros');
 declare r bigint; declare m bigint;
 begin
-  r := public.registrar_recaudo(2, date '2027-06-21', 'Domingo mañana', 'Diezmos', 300000, caja, 120000, banco, 'Ana', 'Luis');
+  r := public.registrar_recaudo(2, date '2027-06-21', 'Domingo mañana', 'Diezmos', 300000, caja, 120000, banco, 'Ana', 'Luis', null, 'Hno. Pedro', '1.234.567');
   assert (select efectivo + transferencias from public.v_recaudos where id = r) = 420000, 'total del culto';
   assert (select cuenta_id from public.movimientos where id = (select mov_transferencias from public.recaudos where id = r)) = banco, 'transferencias al banco';
   assert (select c.nombre from public.movimientos mv join public.categorias c on c.id = mv.categoria_id
@@ -490,6 +490,30 @@ do $$ begin
   update public.ajustes set valor = 1 where clave = 'alerta_gasto_alto';
   assert (select valor from public.ajustes where clave = 'alerta_gasto_alto') = 1000000, 'líder no cambia ajustes';
   assert (select count(*) from public.recaudos) = 0, 'líder no ve recaudos de otros';
+end $$;
+reset role;
+
+-- 21) Diezmo por persona: se anota quién lo da, sin contadores.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare r bigint;
+begin
+  r := public.registrar_recaudo(2, date '2027-06-23', 'Domingo mañana', 'Diezmos', 50000, caja, 0, null, p_aportante => 'Hna. Marta', p_documento => '52.111.222');
+  assert (select aportante_documento from public.recaudos where id = r) = '52111222', 'cédula limpia';
+  assert (select aportante from public.v_recaudos where id = r) = 'Hna. Marta', 'aportante';
+  assert (select descripcion from public.movimientos where id = (select mov_efectivo from public.recaudos where id = r)) like 'Diezmo de Hna. Marta%', 'descripción';
+  begin
+    perform public.registrar_recaudo(2, date '2027-06-23', 'Domingo mañana', 'Diezmos', 50000, caja, 0, null, p_aportante => 'Sin cédula');
+    raise exception 'FALLO: diezmo sin cédula';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    perform public.registrar_recaudo(2, date '2027-06-23', 'Domingo mañana', 'Ofrenda', 50000, caja, 0, null);
+    raise exception 'FALLO: ofrenda sin quién contó';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
 end $$;
 reset role;
 
