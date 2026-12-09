@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { obtenerSesion } from '@/lib/sesion';
 import { cop } from '@/lib/formato';
 import type { Saldo } from '@/lib/tipos';
+import { Icono } from '@/components/Icono';
+
+const COLORES = ['#4f46e5', '#0891b2', '#db2777', '#059669', '#ea580c', '#7c3aed', '#2563eb', '#ca8a04', '#dc2626', '#0d9488'];
 
 export default async function Panel() {
   const { supabase, perfil } = await obtenerSesion();
@@ -14,33 +17,72 @@ export default async function Panel() {
   const pres = new Map((presupuestos ?? []).map((p) => [p.departamento_id, Number(p.monto)]));
   const total = lista.reduce((s, d) => s + Number(d.disponible), 0);
   const negativos = lista.filter((d) => Number(d.disponible) < 0).length;
+  const entradas = lista.reduce((s, d) => s + Number(d.entradas), 0);
+  const salidas = lista.reduce((s, d) => s + Number(d.salidas), 0);
+  const nombre = perfil.nombre.split(/\s+/)[0];
 
   return (
     <>
       <div className="encabezado">
         <div>
           <span className="sub">Saldos en tiempo real</span>
-          <h1>Panel general</h1>
+          <h1>Hola, {nombre} 👋</h1>
         </div>
         <div className="fila">
-          <a className="boton secundario" href="/api/exportar?tipo=saldos">Exportar saldos (Excel)</a>
-          <Link className="boton" href="/movimientos/nuevo">Registrar movimiento</Link>
+          <a className="boton secundario" href="/api/exportar?tipo=saldos"><Icono nombre="descarga" tam={18} />Exportar a Excel</a>
+          <Link className="boton" href="/movimientos/nuevo"><Icono nombre="mas" tam={18} />Registrar movimiento</Link>
         </div>
       </div>
       <section className="cifras">
         <div className="tarjeta cifra grande">
-          <span>Disponible total</span>
-          <strong>{cop(total)}</strong>
+          <span className="icono"><Icono nombre="billetera" /></span>
+          <span className="titulo">Disponible total</span>
+          <strong className={total < 0 ? 'negativo' : ''}>{cop(total)}</strong>
         </div>
         <div className="tarjeta cifra">
-          <span>Departamentos activos</span>
-          <strong>{lista.length}</strong>
+          <span className="icono verde"><Icono nombre="arriba" /></span>
+          <span className="titulo">Total recibido</span>
+          <strong className="entrada">{cop(entradas)}</strong>
         </div>
         <div className="tarjeta cifra">
-          <span>Departamentos en negativo</span>
-          <strong className={negativos ? 'negativo' : ''}>{negativos}</strong>
+          <span className="icono dorado"><Icono nombre="abajo" /></span>
+          <span className="titulo">Total gastado</span>
+          <strong>{cop(salidas)}</strong>
+        </div>
+        <div className="tarjeta cifra">
+          <span className={`icono ${negativos ? 'rojo' : ''}`}><Icono nombre={negativos ? 'alerta' : 'depto'} /></span>
+          <span className="titulo">{negativos ? 'Departamentos en negativo' : 'Departamentos activos'}</span>
+          <strong className={negativos ? 'negativo' : ''}>{negativos || lista.length}</strong>
         </div>
       </section>
+      {lista.length > 0 && (
+        <section className="mosaico">
+          {lista.map((d, i) => {
+            const p = pres.get(d.departamento_id);
+            const pct = p ? Math.round((Number(d.salidas) / p) * 100) : null;
+            const color = COLORES[i % COLORES.length];
+            return (
+              <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className="tarjeta depto">
+                <div className="cabeza">
+                  <span className="inicial" style={{ background: color }}>{d.nombre.charAt(0).toUpperCase()}</span>
+                  <div>
+                    <strong>{d.nombre}</strong>
+                    <div className="sub">Disponible</div>
+                  </div>
+                </div>
+                <span className={`monto ${Number(d.disponible) < 0 ? 'negativo' : ''}`}>{cop(d.disponible)}</span>
+                <div className="barra">
+                  <div className={pct !== null && pct >= 90 ? 'alta' : ''} style={{ width: `${pct === null ? 0 : Math.min(pct, 100)}%` }} />
+                </div>
+                <div className="pie">
+                  <span className="entrada">+ {cop(d.entradas)}</span>
+                  <span>{pct === null ? 'Sin presupuesto' : `${pct}% del presupuesto`}</span>
+                </div>
+              </Link>
+            );
+          })}
+        </section>
+      )}
       <section className="tarjeta">
         <div className="encabezado" style={{ marginBottom: 8 }}>
           <h2>Saldos por departamento</h2>
@@ -91,7 +133,7 @@ export default async function Panel() {
               {lista.length === 0 && (
                 <tr>
                   <td colSpan={6} className="sub">
-                    Aún no hay departamentos. Créelos en Administración.
+                    Aún no hay departamentos. Créelos en Administración para empezar.
                   </td>
                 </tr>
               )}

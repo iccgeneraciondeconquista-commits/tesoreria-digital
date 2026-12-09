@@ -4,6 +4,7 @@ import { cop } from '@/lib/formato';
 import { SELECT_MOVIMIENTO } from '@/lib/consultas';
 import { TablaMovimientos } from '@/components/TablaMovimientos';
 import type { Movimiento, Saldo } from '@/lib/tipos';
+import { Icono } from '@/components/Icono';
 
 export default async function Departamento({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,24 +35,28 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
           <h1>{saldo.nombre}</h1>
         </div>
         <a className="boton secundario" href={`/api/exportar?tipo=movimientos&departamento=${id}`}>
-          Descargar movimientos (Excel)
+          <Icono nombre="descarga" tam={18} />Descargar movimientos (Excel)
         </a>
       </div>
       <section className="cifras">
         <div className="tarjeta cifra grande">
-          <span>Saldo disponible</span>
+          <span className="icono"><Icono nombre="billetera" /></span>
+          <span className="titulo">Saldo disponible</span>
           <strong className={disponible < 0 ? 'negativo' : ''}>{cop(disponible)}</strong>
         </div>
         <div className="tarjeta cifra">
-          <span>Saldo inicial</span>
+          <span className="icono"><Icono nombre="chispa" /></span>
+          <span className="titulo">Saldo inicial</span>
           <strong>{cop(saldo.saldo_inicial)}</strong>
         </div>
         <div className="tarjeta cifra">
-          <span>Recibido</span>
+          <span className="icono verde"><Icono nombre="arriba" /></span>
+          <span className="titulo">Recibido</span>
           <strong className="entrada">{cop(saldo.entradas)}</strong>
         </div>
         <div className="tarjeta cifra">
-          <span>Gastado</span>
+          <span className="icono dorado"><Icono nombre="abajo" /></span>
+          <span className="titulo">Gastado</span>
           <strong>{cop(saldo.salidas)}</strong>
         </div>
       </section>

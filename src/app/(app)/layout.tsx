@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { Icono } from '@/components/Icono';
+import { MenuEnlaces, type Enlace } from '@/components/MenuEnlaces';
 import { obtenerSesion } from '@/lib/sesion';
 import { NOMBRE_ROL } from '@/lib/tipos';
 import { cerrarSesion } from '@/app/login/actions';
@@ -7,24 +8,38 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { perfil } = await obtenerSesion();
   const r = perfil.rol;
   const veTodo = r !== 'lider';
+  const enlaces: Enlace[] = [
+    veTodo ? { href: '/panel', texto: 'Panel general', icono: 'panel' } : { href: '/', texto: 'Mi departamento', icono: 'depto' },
+    { href: '/movimientos/nuevo', texto: 'Registrar movimiento', icono: 'mas' },
+    { href: '/historial', texto: 'Historial', icono: 'historial' },
+    ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado' }] : []),
+    ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo' }] : []),
+    ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes' }] : []),
+  ];
+  const iniciales = perfil.nombre
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
   return (
     <div className="app">
       <nav className="menu" aria-label="Menú principal">
-        <span className="marca">Tesorería Digital</span>
-        {veTodo ? <Link href="/panel">Panel general</Link> : <Link href="/">Mi departamento</Link>}
-        <Link href="/movimientos/nuevo">Registrar movimiento</Link>
-        <Link href="/historial">Historial</Link>
-        {veTodo && <Link href="/cierres">Cierres mensuales</Link>}
-        {veTodo && <Link href="/auditoria">Auditoría</Link>}
-        {(r === 'admin' || r === 'tesorero') && <Link href="/admin">Administración</Link>}
-        <div className="usuario">
+        <div className="marca">
+          <span className="logo"><Icono nombre="billetera" tam={22} /></span>
           <span>
-            {perfil.nombre}
-            <br />
-            {NOMBRE_ROL[r]}
+            Tesorería <b>Digital</b>
+            <small>Iglesia · Finanzas</small>
+          </span>
+        </div>
+        <MenuEnlaces enlaces={enlaces} />
+        <div className="usuario">
+          <span className="avatar">{iniciales || '?'}</span>
+          <span className="quien">
+            <strong>{perfil.nombre}</strong>
+            <small>{NOMBRE_ROL[r]}</small>
           </span>
           <form action={cerrarSesion}>
-            <button type="submit">Cerrar sesión</button>
+            <button type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><Icono nombre="salir" tam={18} /></button>
           </form>
         </div>
       </nav>
