@@ -320,4 +320,67 @@ begin
 end $$;
 reset role;
 
+-- 16) Caja y banco: cada movimiento indica la cuenta; traslados entre cuentas y conciliación.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+insert into public.cuentas (nombre, tipo) values ('Bancolombia ahorros', 'banco');
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare banco bigint := (select id from public.cuentas where nombre = 'Bancolombia ahorros');
+declare m bigint; declare tr bigint; declare c bigint;
+begin
+  m := public.registrar_movimiento_cuenta(2, 'ingreso', 300000, date '2027-06-10', 'ofrenda en efectivo', caja);
+  assert (select cuenta_id from public.movimientos where id = m) = caja, 'el ingreso queda en caja';
+  perform public.registrar_movimiento_cuenta(2, 'gasto', 50000, date '2027-06-11', 'pago con transferencia', banco);
+  assert public.saldo_cuenta(caja) = 300000, 'caja 300.000';
+  assert public.saldo_cuenta(banco) = -50000, 'banco -50.000';
+  tr := public.registrar_traslado_cuenta(caja, banco, 200000, date '2027-06-12', 'consignación');
+  assert (select saldo from public.v_cuentas where id = caja) = 100000, 'caja tras consignar';
+  assert (select saldo from public.v_cuentas where id = banco) = 150000, 'banco tras consignar';
+  assert public.saldo_cuenta(banco, date '2027-06-11') = -50000, 'saldo a una fecha';
+  c := public.conciliar_cuenta(banco, date '2027-06-30', 140000, 'cobro bancario');
+  assert (select diferencia from public.conciliaciones where id = c) = -10000, 'diferencia del extracto';
+  -- registrar sin cuenta en la siguiente llamada no hereda la anterior
+  m := public.registrar_movimiento(2, 'ingreso', 1000, date '2027-06-12', 'sin cuenta');
+  assert (select cuenta_id from public.movimientos where id = m) is null, 'sin cuenta';
+  begin
+    update public.traslados_cuenta set monto = 1 where id = tr;
+    raise exception 'FALLO: modificó un traslado';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    perform public.anular_traslado_cuenta(tr, 'error');
+    raise exception 'FALLO: el tesorero eliminó un traslado';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+-- el líder no ve traslados ni puede conciliar
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.traslados_cuenta) = 0, 'líder no ve traslados';
+  assert public.saldo_cuenta(1) is null, 'líder no ve saldos de cuentas';
+  begin
+    perform public.conciliar_cuenta(1, date '2027-06-30', 0);
+    raise exception 'FALLO: el líder concilió';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+-- el admin elimina el traslado y la reversa de un movimiento conserva la cuenta
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare m bigint := (select id from public.movimientos where descripcion = 'ofrenda en efectivo');
+begin
+  perform public.anular_traslado_cuenta((select id from public.traslados_cuenta limit 1), 'error de digitación');
+  assert public.saldo_cuenta(caja) = 300000, 'traslado eliminado ya no cuenta';
+  perform public.anular_movimiento(m, 'error', date '2027-06-13');
+  assert (select cuenta_id from public.movimientos where reverso_de = m) = caja, 'reverso con la misma cuenta';
+  assert public.saldo_cuenta(caja) = 0, 'movimiento eliminado ya no cuenta';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
