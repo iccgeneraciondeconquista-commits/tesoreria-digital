@@ -25,10 +25,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     <div className="app">
       <nav className="menu" aria-label="Menú principal">
         <div className="marca">
-          <span className="logo"><Icono nombre="billetera" tam={22} /></span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <span className="logo"><img src="/logo-ceiba.png" alt="" /></span>
           <span>
-            Tesorería <b>Digital</b>
-            <small>Iglesia · Finanzas</small>
+            La Ceiba <b>Tesorería</b>
+            <small>Iglesia Centro Cristiano</small>
           </span>
         </div>
         <MenuEnlaces enlaces={enlaces} />

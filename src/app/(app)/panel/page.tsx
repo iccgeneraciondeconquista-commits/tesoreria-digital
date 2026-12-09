@@ -4,7 +4,7 @@ import { cop } from '@/lib/formato';
 import type { Saldo } from '@/lib/tipos';
 import { Icono } from '@/components/Icono';
 
-const COLORES = ['#4f46e5', '#0891b2', '#db2777', '#059669', '#ea580c', '#7c3aed', '#2563eb', '#ca8a04', '#dc2626', '#0d9488'];
+const COLORES = ['#14384d', '#e0892c', '#1f7a8c', '#b45309', '#2f6f4f', '#8a5a2b', '#1f5a78', '#d97706', '#3d5a6c', '#a3480f'];
 
 export default async function Panel() {
   const { supabase, perfil } = await obtenerSesion();

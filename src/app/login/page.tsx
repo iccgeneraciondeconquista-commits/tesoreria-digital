@@ -9,12 +9,10 @@ export default function Login() {
   return (
     <main className="login">
       <section className="lado">
-        <div className="marca-login">
-          <span className="logo"><Icono nombre="billetera" tam={22} /></span>
-          <span>Tesorería <b>Digital</b></span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div className="logo-grande"><img src="/logo-ceiba-completo.png" alt="La Ceiba, Iglesia Centro Cristiano" /></div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h2>Las finanzas de la iglesia, <em>claras y en tiempo real.</em></h2>
+          <h2>Tesorería de La Ceiba: <em>finanzas claras y en tiempo real.</em></h2>
           <p>Ingresos, gastos y saldos de cada departamento y ministerio en un solo lugar, con cada operación registrada.</p>
         </div>
         <ul className="ventajas">
