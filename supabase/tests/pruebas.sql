@@ -383,4 +383,24 @@ begin
 end $$;
 reset role;
 
+-- 17) El administrador también reabre un mes cerrado; el tesorero no.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+select public.cerrar_mes(2027, 1);
+do $$ begin
+  begin
+    perform public.reabrir_mes(2027, 1, 'prueba');
+    raise exception 'FALLO: el tesorero reabrió';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+select public.reabrir_mes(2027, 1, 'faltó un gasto');
+do $$ begin
+  assert (select estado from public.periodos where anio = 2027 and mes = 1) = 'abierto', 'admin reabrió';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
