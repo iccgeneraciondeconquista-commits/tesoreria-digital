@@ -17,6 +17,8 @@ export default async function Departamento({ params }: { params: Promise<{ id: s
       .from('movimientos')
       .select(SELECT_MOVIMIENTO)
       .eq('departamento_id', id)
+      .is('anulado_por', null)
+      .neq('tipo', 'reverso')
       .order('fecha', { ascending: false })
       .order('id', { ascending: false })
       .limit(50)

@@ -3,7 +3,7 @@ import { SELECT_MOVIMIENTO } from '@/lib/consultas';
 import { TablaMovimientos } from '@/components/TablaMovimientos';
 import type { Movimiento } from '@/lib/tipos';
 
-type Filtros = { departamento?: string; desde?: string; hasta?: string; tipo?: string };
+type Filtros = { departamento?: string; desde?: string; hasta?: string; tipo?: string; eliminados?: string };
 
 export default async function Historial({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
@@ -20,6 +20,9 @@ export default async function Historial({ searchParams }: { searchParams: Promis
   if (f.desde) q = q.gte('fecha', f.desde);
   if (f.hasta) q = q.lte('fecha', f.hasta);
   if (f.tipo) q = q.eq('tipo', f.tipo);
+  const verEliminados = f.eliminados === '1';
+  // Lo eliminado no se borra (queda para auditoría), pero se oculta salvo que se pida verlo.
+  if (!verEliminados) q = q.is('anulado_por', null).neq('tipo', 'reverso');
   const { data: movs } = await q.returns<Movimiento[]>();
 
   const exportar = new URLSearchParams({ tipo: 'movimientos' });
@@ -27,12 +30,13 @@ export default async function Historial({ searchParams }: { searchParams: Promis
   if (f.desde) exportar.set('desde', f.desde);
   if (f.hasta) exportar.set('hasta', f.hasta);
   if (f.tipo) exportar.set('tipo_mov', f.tipo);
+  if (verEliminados) exportar.set('eliminados', '1');
 
   return (
     <>
       <div className="encabezado">
         <div>
-          <span className="sub">Todos los movimientos, incluidos los anulados</span>
+          <span className="sub">{verEliminados ? 'Incluye los movimientos eliminados' : 'Movimientos vigentes'}</span>
           <h1>Historial</h1>
         </div>
         <a className="boton secundario" href={`/api/exportar?${exportar.toString()}`}>Exportar (Excel)</a>
@@ -55,7 +59,6 @@ export default async function Historial({ searchParams }: { searchParams: Promis
             <option value="gasto">Gastos</option>
             <option value="traslado_entrada">Traslados recibidos</option>
             <option value="traslado_salida">Traslados enviados</option>
-            <option value="reverso">Anulaciones</option>
           </select>
         </div>
         <div className="campo">
@@ -66,6 +69,10 @@ export default async function Historial({ searchParams }: { searchParams: Promis
           <label htmlFor="hasta">Hasta</label>
           <input id="hasta" name="hasta" type="date" defaultValue={f.hasta} />
         </div>
+        <label className="fila" style={{ alignItems: 'center', gap: 8, minHeight: 46 }}>
+          <input type="checkbox" name="eliminados" value="1" defaultChecked={verEliminados} style={{ minHeight: 0, width: 18, height: 18 }} />
+          <span>Ver también los eliminados</span>
+        </label>
         <button className="boton">Filtrar</button>
       </form>
       <section className="tarjeta">

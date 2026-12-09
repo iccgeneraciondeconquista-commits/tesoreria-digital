@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
   if (p.get('desde')) q = q.gte('fecha', p.get('desde')!);
   if (p.get('hasta')) q = q.lte('fecha', p.get('hasta')!);
   if (p.get('tipo_mov')) q = q.eq('tipo', p.get('tipo_mov')!);
+  if (p.get('eliminados') !== '1') q = q.is('anulado_por', null).neq('tipo', 'reverso');
   const { data } = await q;
   const filas: (string | number | null)[][] = [
     ['N.º', 'Fecha', 'Departamento', 'Tipo', 'Categoría', 'Descripción', 'Entrada', 'Salida', 'Sobregiro autorizado por', 'Estado'],

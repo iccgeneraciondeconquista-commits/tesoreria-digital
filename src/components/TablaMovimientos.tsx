@@ -35,7 +35,7 @@ export function TablaMovimientos({
                 <td>
                   <span className={anulado ? 'anulado' : ''}>{m.descripcion}</span>
                   {m.categorias?.nombre && <div className="sub">{m.categorias.nombre}</div>}
-                  {anulado && <div className="sub">Anulado: {m.motivo_anulacion}</div>}
+                  {anulado && <div><span className="etiqueta roja">Eliminado: {m.motivo_anulacion}</span></div>}
                   {m.tipo === 'reverso' && m.motivo_anulacion && <div className="sub">Motivo: {m.motivo_anulacion}</div>}
                   {m.sobregiro_autorizado_por && (
                     <div>

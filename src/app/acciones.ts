@@ -75,7 +75,7 @@ export async function anularMovimiento(_p: Resultado, d: FormData): Promise<Resu
   });
   if (error) return { ok: false, mensaje: mensajeError(error) };
   revalidatePath('/', 'layout');
-  return { ok: true, mensaje: 'Movimiento anulado con reverso.' };
+  return { ok: true, mensaje: 'Movimiento eliminado. Ya no suma ni resta en el saldo.' };
 }
 
 export async function cerrarMes(_p: Resultado, d: FormData): Promise<Resultado> {

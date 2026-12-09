@@ -53,5 +53,5 @@ export const NOMBRE_TIPO: Record<string, string> = {
   traslado_salida: 'Traslado enviado',
   ajuste_entrada: 'Ajuste a favor',
   ajuste_salida: 'Ajuste en contra',
-  reverso: 'Anulación',
+  reverso: 'Eliminación',
 };
