@@ -189,4 +189,44 @@ do $$ begin
   end;
 end $$;
 
+-- 11) El admin crea y elimina usuarios; los demás no pueden.
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+do $$
+declare v uuid;
+begin
+  v := public.admin_crear_usuario('Nuevo.Lider@iglesia.test', 'clave-segura-1', 'Nuevo Líder', 'lider', 1);
+  assert (select rol from public.perfiles where id = v) = 'lider', 'rol asignado';
+  assert (select nombre from public.perfiles where id = v) = 'Nuevo Líder', 'nombre asignado';
+  assert exists (select 1 from public.usuario_departamento where usuario_id = v and departamento_id = 1), 'departamento asignado';
+  begin
+    perform public.admin_crear_usuario('nuevo.lider@iglesia.test', 'clave-segura-1', 'Otro', 'lider');
+    raise exception 'FALLO: correo duplicado';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  perform public.admin_eliminar_usuario(v);
+  assert not exists (select 1 from public.perfiles where id = v), 'perfil eliminado';
+  begin
+    perform public.admin_eliminar_usuario('00000000-0000-0000-0000-000000000002');
+    raise exception 'FALLO: se eliminó un usuario con historial';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  assert exists (select 1 from public.perfiles where id = '00000000-0000-0000-0000-000000000002'), 'tesorero sigue';
+  begin
+    perform public.admin_eliminar_usuario('00000000-0000-0000-0000-000000000001');
+    raise exception 'FALLO: el admin se eliminó a sí mismo';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$ begin
+  begin
+    perform public.admin_crear_usuario('x@iglesia.test', 'clave-segura-1', 'X', 'admin');
+    raise exception 'FALLO: el tesorero creó un usuario';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+end $$;
+reset role;
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

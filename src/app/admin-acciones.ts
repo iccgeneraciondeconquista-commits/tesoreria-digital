@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache';
 import { exigirRol, mensajeError } from '@/lib/sesion';
-import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Resultado } from '@/app/acciones';
 import type { Rol } from '@/lib/tipos';
 
@@ -43,32 +42,27 @@ export async function crearUsuario(_p: Resultado, d: FormData): Promise<Resultad
   const clave = t(d, 'clave');
   const rol = t(d, 'rol') as Rol;
   if (!email || !nombre || clave.length < 8 || !ROLES.includes(rol)) {
-    return { ok: false, mensaje: 'Complete nombre, correo, rol y una contraseña de al menos 8 caracteres.' };
+    return { ok: false, mensaje: 'Complete nombre, correo, perfil y una contraseña de al menos 8 caracteres.' };
   }
-  let admin;
-  try {
-    admin = crearClienteAdmin();
-  } catch {
-    return {
-      ok: false,
-      mensaje:
-        'Para crear usuarios desde aquí falta la clave secreta en Vercel. Mientras tanto, créelo en Supabase > Authentication > Users > Add user y luego asígnele el perfil aquí abajo.',
-    };
-  }
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password: clave,
-    email_confirm: true,
-    user_metadata: { nombre },
-  });
-  if (error || !data.user) return { ok: false, mensaje: error?.message ?? 'No se pudo crear el usuario.' };
-  // El perfil lo crea la base de datos; aquí el admin le pone el rol (queda en auditoría).
-  const { error: e2 } = await supabase.from('perfiles').update({ rol, nombre }).eq('id', data.user.id);
-  if (e2) return { ok: false, mensaje: mensajeError(e2) };
   const dep = Number(t(d, 'departamento'));
-  if (dep) await supabase.from('usuario_departamento').insert({ usuario_id: data.user.id, departamento_id: dep });
+  const { error } = await supabase.rpc('admin_crear_usuario', {
+    p_email: email,
+    p_clave: clave,
+    p_nombre: nombre,
+    p_rol: rol,
+    p_departamento_id: dep || null,
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
   revalidatePath('/admin');
   return { ok: true, mensaje: `Usuario ${email} creado. Entréguele su contraseña temporal en persona.` };
+}
+
+export async function eliminarUsuario(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin');
+  const { error } = await supabase.rpc('admin_eliminar_usuario', { p_id: t(d, 'id') });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/admin');
+  return { ok: true, mensaje: 'Usuario eliminado.' };
 }
 
 export async function actualizarUsuario(d: FormData) {

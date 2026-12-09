@@ -33,7 +33,7 @@ Disponible = saldo inicial + entradas − salidas. El sistema lo calcula siempre
 ### 1. Base de datos en Supabase
 
 1. Cree una cuenta gratuita en [supabase.com](https://supabase.com) y un proyecto nuevo. Región sugerida: São Paulo (`sa-east-1`), la más cercana a Colombia. Guarde la contraseña de la base de datos en un lugar seguro.
-2. En el proyecto, abra **SQL Editor**, pegue todo el contenido de `supabase/instalar.sql` y pulse **Run**. Ese archivo une las dos migraciones de `supabase/migrations`.
+2. En el proyecto, abra **SQL Editor**, pegue todo el contenido de `supabase/instalar.sql` y pulse **Run**. Ese archivo une las migraciones de `supabase/migrations`.
 3. En **Authentication > Sign In / Providers**, desactive **Allow new users to sign up**. Así solo el administrador crea cuentas.
 4. En **Authentication > Users > Add user**, cree su propio usuario con correo y contraseña. **El primer usuario creado queda como administrador.**
 5. En **Project Settings > API**, copie `Project URL`, la clave `anon public` y la clave `service_role`. La clave `service_role` es secreta: no la comparta.
@@ -45,14 +45,13 @@ Disponible = saldo inicial + entradas − salidas. El sistema lo calcula siempre
 3. En **Environment Variables** agregue:
    - `NEXT_PUBLIC_SUPABASE_URL`: el Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: la clave anon public
-   - `SUPABASE_SERVICE_ROLE_KEY`: la clave service_role
 4. Pulse **Deploy**. En unos minutos tendrá la dirección de la aplicación, por ejemplo `tesoreria-digital.vercel.app`.
 5. En Supabase, en **Authentication > URL Configuration**, ponga esa dirección como **Site URL**.
 
 ### 3. Primeros pasos dentro de la aplicación
 
 1. Entre con el usuario administrador.
-2. En **Administración**, cree los departamentos y los usuarios (pastor, tesorero, líderes y auditor). Asigne a cada líder su departamento. Entregue las contraseñas temporales en persona.
+2. En **Administración**, cree los departamentos y los usuarios (pastor, tesorero, líderes y auditor). Asigne a cada líder su departamento. Entregue las contraseñas temporales en persona. Un usuario sin operaciones registradas se puede **Eliminar**; si ya tiene historial, márquelo como **Inactivo**.
 3. El tesorero registra el **saldo inicial** de cada departamento con fecha 1 de enero de 2027 y, si aplica, el presupuesto anual.
 
 ## Copias de seguridad
@@ -76,7 +75,7 @@ npm run build
 
 ```bash
 createdb tesoreria_pruebas
-cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/tests/pruebas.sql \
+cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/tests/pruebas.sql \
   | psql -d tesoreria_pruebas -v ON_ERROR_STOP=1
 ```
 

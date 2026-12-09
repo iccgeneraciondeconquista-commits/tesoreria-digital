@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
-import { crearDepartamento, crearUsuario, guardarPresupuesto } from '@/app/admin-acciones';
+import { useActionState, useState } from 'react';
+import { crearDepartamento, crearUsuario, eliminarUsuario, guardarPresupuesto } from '@/app/admin-acciones';
 import { Aviso } from '@/components/Aviso';
 import { NOMBRE_ROL, type Rol } from '@/lib/tipos';
 
@@ -79,6 +79,27 @@ export function FormUsuario({ departamentos }: { departamentos: Dep[] }) {
         </select>
       </div>
       <button className="boton" disabled={enviando}>Crear usuario</button>
+      <Aviso r={r} />
+    </form>
+  );
+}
+
+export function BotonEliminarUsuario({ id, nombre }: { id: string; nombre: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [r, accion, enviando] = useActionState(eliminarUsuario, null);
+  if (!abierto) {
+    return (
+      <button type="button" className="boton peligro" onClick={() => setAbierto(true)}>
+        Eliminar
+      </button>
+    );
+  }
+  return (
+    <form action={accion} className="fila" style={{ alignItems: 'center' }}>
+      <input type="hidden" name="id" value={id} />
+      <span>¿Eliminar a {nombre}? No se puede deshacer.</span>
+      <button className="boton peligro" disabled={enviando}>Sí, eliminar</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
       <Aviso r={r} />
     </form>
   );
