@@ -453,4 +453,44 @@ begin
 end $$;
 reset role;
 
+-- 20) Ofrendas por culto, beneficiario y ajustes.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare banco bigint := (select id from public.cuentas where nombre = 'Bancolombia ahorros');
+declare r bigint; declare m bigint;
+begin
+  r := public.registrar_recaudo(2, date '2027-06-21', 'Domingo mañana', 'Diezmos', 300000, caja, 120000, banco, 'Ana', 'Luis');
+  assert (select efectivo + transferencias from public.v_recaudos where id = r) = 420000, 'total del culto';
+  assert (select cuenta_id from public.movimientos where id = (select mov_transferencias from public.recaudos where id = r)) = banco, 'transferencias al banco';
+  assert (select c.nombre from public.movimientos mv join public.categorias c on c.id = mv.categoria_id
+          where mv.id = (select mov_efectivo from public.recaudos where id = r)) = 'Diezmos', 'categoría diezmos';
+  m := public.registrar_movimiento_cuenta(2, 'gasto', 10000, date '2027-06-21', 'almuerzo', caja, null, null, 'Restaurante El Sabor');
+  assert (select beneficiario from public.movimientos where id = m) = 'Restaurante El Sabor', 'beneficiario';
+  m := public.registrar_movimiento_cuenta(2, 'gasto', 10000, date '2027-06-21', 'otro', caja);
+  assert (select beneficiario from public.movimientos where id = m) is null, 'no hereda beneficiario';
+  update public.ajustes set valor = 50000 where clave = 'alerta_saldo_bajo';
+  assert (select valor from public.ajustes where clave = 'alerta_saldo_bajo') = 50000, 'tesorero cambia ajuste';
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+set role authenticated;
+do $$
+declare r bigint := (select id from public.recaudos limit 1);
+begin
+  perform public.anular_movimiento((select mov_efectivo from public.recaudos where id = r), 'error', date '2027-06-22');
+  assert (select efectivo from public.v_recaudos where id = r) = 0, 'efectivo eliminado no cuenta';
+  assert (select transferencias from public.v_recaudos where id = r) = 120000, 'transferencias siguen';
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$ begin
+  update public.ajustes set valor = 1 where clave = 'alerta_gasto_alto';
+  assert (select valor from public.ajustes where clave = 'alerta_gasto_alto') = 1000000, 'líder no cambia ajustes';
+  assert (select count(*) from public.recaudos) = 0, 'líder no ve recaudos de otros';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
