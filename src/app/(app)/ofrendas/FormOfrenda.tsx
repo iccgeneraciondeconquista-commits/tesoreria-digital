@@ -6,7 +6,7 @@ import { Aviso } from '@/components/Aviso';
 import { cop } from '@/lib/formato';
 
 type Op = { id: number; nombre: string };
-export const CULTOS = ['Domingo mañana', 'Domingo tarde', 'Miércoles', 'Viernes', 'Vigilia', 'Ayuno', 'Otro'];
+export const CULTOS = ['Escuela Dominical', 'Sábados Edificantes', 'Ayuno de Liberación', 'Servicio de Oración', 'Ayuno de Altar', 'Otro'];
 
 function miles(v: string) {
   const n = Number(v.replace(/\D/g, ''));
