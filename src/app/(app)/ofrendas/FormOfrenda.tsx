@@ -68,14 +68,17 @@ export function FormOfrenda({
         )}
       </div>
       <div className="fila">
-        <div className="campo" style={{ flex: 1 }}>
-          <label htmlFor="o-clase">Qué se recogió</label>
-          <select id="o-clase" name="clase" value={clase} onChange={(e) => setClase(e.target.value)}>
-            <option>Ofrenda</option>
-            <option>Diezmos</option>
-            <option>Ofrenda especial</option>
-          </select>
-        </div>
+        <fieldset className="campo selector" style={{ flex: 1 }}>
+          <legend>Qué se recogió</legend>
+          <div className="pastillas">
+            {['Ofrenda', 'Diezmos', 'Ofrenda especial'].map((c) => (
+              <label key={c} className={clase === c ? 'elegida' : ''}>
+                <input type="radio" name="clase" value={c} checked={clase === c} onChange={() => setClase(c)} />
+                {c === 'Diezmos' ? 'Diezmo' : c}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {esDiezmo ? (
           <input type="hidden" name="departamento" value={depDefecto ?? departamentos[0]?.id ?? ''} />
         ) : (

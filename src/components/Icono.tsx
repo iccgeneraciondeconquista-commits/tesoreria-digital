@@ -16,6 +16,13 @@ const TRAZOS: Record<string, string> = {
   descarga: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   grafica: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   usuarios: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  cerrar: 'M6 6l12 12M18 6L6 18',
+  casa: 'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',
+  regalo: 'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
+  recibo: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3',
+  flechas: 'M7 7h13l-3-3M17 17H4l3 3',
+  subir: 'M12 21V9M7 14l5-5 5 5M5 3h14',
   chispa: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8',
 };
 

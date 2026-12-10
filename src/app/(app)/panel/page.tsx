@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { obtenerSesion } from '@/lib/sesion';
-import { cop } from '@/lib/formato';
+import { cop, hoyLargo } from '@/lib/formato';
 import type { Saldo } from '@/lib/tipos';
 import { Icono } from '@/components/Icono';
 
@@ -44,10 +44,11 @@ export default async function Panel() {
         <div>
           <span className="sub">Saldos en tiempo real</span>
           <h1>Hola, {nombre} 👋</h1>
+          <p className="fecha-hoy">{hoyLargo()}</p>
         </div>
         <div className="fila">
           <a className="boton secundario" href="/api/exportar?tipo=saldos"><Icono nombre="descarga" tam={18} />Exportar a Excel</a>
-          <Link className="boton" href="/movimientos/nuevo"><Icono nombre="mas" tam={18} />Registrar movimiento</Link>
+          <Link className="boton solo-pc" href="/movimientos/nuevo"><Icono nombre="mas" tam={18} />Registrar movimiento</Link>
         </div>
       </div>
       <section className="cifras">
@@ -71,6 +72,12 @@ export default async function Panel() {
           <span className="titulo">{negativos ? 'Departamentos en negativo' : 'Departamentos activos'}</span>
           <strong className={negativos ? 'negativo' : ''}>{negativos || lista.length}</strong>
         </div>
+      </section>
+      <section className="accesos" aria-label="Accesos rápidos">
+        <Link href="/movimientos/nuevo?tipo=gasto" className="acceso a-naranja"><span className="ico"><Icono nombre="abajo" /></span><span><strong>Registrar gasto</strong><small>Pago o compra</small></span></Link>
+        <Link href="/movimientos/nuevo?tipo=ingreso" className="acceso a-verde"><span className="ico"><Icono nombre="arriba" /></span><span><strong>Registrar ingreso</strong><small>Dinero que entra</small></span></Link>
+        <Link href="/ofrendas" className="acceso a-azul"><span className="ico"><Icono nombre="regalo" /></span><span><strong>Ofrenda o diezmo</strong><small>Lo del culto</small></span></Link>
+        <Link href="/reportes" className="acceso a-marino"><span className="ico"><Icono nombre="grafica" /></span><span><strong>Ver reportes</strong><small>Gráficas y PDF</small></span></Link>
       </section>
       {(bajos.length > 0 || (altos ?? []).length > 0) && (
         <section className="tarjeta alertas">

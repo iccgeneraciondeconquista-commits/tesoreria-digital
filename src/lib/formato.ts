@@ -26,3 +26,8 @@ export const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
+
+/** Fecha larga de hoy en Bogotá, ej. "miércoles, 10 de diciembre de 2026". */
+export function hoyLargo(): string {
+  return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+}

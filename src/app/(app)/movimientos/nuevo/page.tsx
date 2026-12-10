@@ -2,7 +2,8 @@ import { exigirRol } from '@/lib/sesion';
 import { FormMovimiento } from './FormMovimiento';
 import { hoyBogota } from '@/lib/formato';
 
-export default async function NuevoMovimiento() {
+export default async function NuevoMovimiento({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
+  const { tipo } = await searchParams;
   const { supabase } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
   const [{ data: deps }, { data: cats }, { data: cuentas }, { data: benef }] = await Promise.all([
     supabase.from('v_saldos').select('departamento_id, nombre, disponible').eq('activo', true).order('nombre'),
@@ -26,6 +27,7 @@ export default async function NuevoMovimiento() {
           cuentas={cuentas ?? []}
           beneficiarios={[...new Set((benef ?? []).map((b) => b.beneficiario as string))].slice(0, 100)}
           hoy={hoyBogota()}
+          tipoInicial={tipo}
         />
       </section>
     </>

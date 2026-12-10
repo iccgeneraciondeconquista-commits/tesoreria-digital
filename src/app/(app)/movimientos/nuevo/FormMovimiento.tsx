@@ -9,13 +9,15 @@ type Dep = { id: number; nombre: string; disponible: number };
 type Cat = { id: number; nombre: string; tipo: string };
 type Cuenta = { id: number; nombre: string };
 
+import { Icono } from '@/components/Icono';
+
 const TIPOS = [
-  { v: 'gasto', t: 'Gasto' },
-  { v: 'ingreso', t: 'Ingreso' },
-  { v: 'traslado', t: 'Traslado entre departamentos' },
-  { v: 'saldo_inicial', t: 'Saldo inicial' },
-  { v: 'ajuste_entrada', t: 'Ajuste a favor' },
-  { v: 'ajuste_salida', t: 'Ajuste en contra' },
+  { v: 'gasto', t: 'Gasto', d: 'Pago o compra', i: 'abajo', c: 'naranja' },
+  { v: 'ingreso', t: 'Ingreso', d: 'Dinero que entra', i: 'arriba', c: 'verde' },
+  { v: 'traslado', t: 'Traslado', d: 'De un departamento a otro', i: 'flechas', c: 'azul' },
+  { v: 'saldo_inicial', t: 'Saldo inicial', d: 'Con cuánto empieza', i: 'billetera', c: 'marino' },
+  { v: 'ajuste_entrada', t: 'Ajuste a favor', d: 'Corrige sumando', i: 'mas', c: 'verde' },
+  { v: 'ajuste_salida', t: 'Ajuste en contra', d: 'Corrige restando', i: 'alerta', c: 'rojo' },
 ];
 
 export function FormMovimiento({
@@ -24,15 +26,17 @@ export function FormMovimiento({
   cuentas,
   beneficiarios = [],
   hoy,
+  tipoInicial,
 }: {
   departamentos: Dep[];
   categorias: Cat[];
   cuentas: Cuenta[];
   beneficiarios?: string[];
   hoy: string;
+  tipoInicial?: string;
 }) {
   const [r, accion, enviando] = useActionState(registrarMovimiento, null);
-  const [tipo, setTipo] = useState('gasto');
+  const [tipo, setTipo] = useState(TIPOS.some((t) => t.v === tipoInicial) ? tipoInicial! : 'gasto');
   const [dep, setDep] = useState<number>(departamentos[0]?.id ?? 0);
   const [monto, setMonto] = useState('');
 
@@ -55,14 +59,18 @@ export function FormMovimiento({
           Descargar comprobante en PDF
         </a>
       )}
-      <div className="campo">
-        <label htmlFor="tipo">Tipo de movimiento</label>
-        <select id="tipo" name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+      <fieldset className="campo selector">
+        <legend>¿Qué va a registrar?</legend>
+        <div className="opciones-tipo">
           {TIPOS.map((t) => (
-            <option key={t.v} value={t.v}>{t.t}</option>
+            <label key={t.v} className={`opcion-tipo o-${t.c} ${tipo === t.v ? 'elegida' : ''}`}>
+              <input type="radio" name="tipo" value={t.v} checked={tipo === t.v} onChange={() => setTipo(t.v)} />
+              <span className="ico"><Icono nombre={t.i} /></span>
+              <span><strong>{t.t}</strong><small>{t.d}</small></span>
+            </label>
           ))}
-        </select>
-      </div>
+        </div>
+      </fieldset>
       <div className="campo">
         <label htmlFor="departamento">{tipo === 'traslado' ? 'Departamento que envía' : 'Departamento'}</label>
         <select id="departamento" name="departamento" value={dep} onChange={(e) => setDep(Number(e.target.value))}>

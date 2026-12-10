@@ -1,5 +1,5 @@
 import { Icono } from '@/components/Icono';
-import { MenuEnlaces, type Enlace } from '@/components/MenuEnlaces';
+import { MenuEnlaces, MenuMovil, type Enlace } from '@/components/MenuEnlaces';
 import { obtenerSesion } from '@/lib/sesion';
 import { NOMBRE_ROL } from '@/lib/tipos';
 import { cerrarSesion } from '@/app/login/actions';
@@ -8,18 +8,24 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { perfil } = await obtenerSesion({ permitirClaveTemporal: true });
   const r = perfil.rol;
   const veTodo = r !== 'lider';
+  const inicio: Enlace = veTodo
+    ? { href: '/panel', texto: 'Panel general', icono: 'panel', grupo: 'Principal', corto: 'Inicio' }
+    : { href: '/', texto: 'Mi departamento', icono: 'casa', grupo: 'Principal', corto: 'Inicio' };
+  const registrar: Enlace = { href: '/movimientos/nuevo', texto: 'Registrar movimiento', icono: 'mas', grupo: 'Principal', corto: 'Registrar' };
+  const ofrendas: Enlace = { href: '/ofrendas', texto: 'Ofrendas y diezmos', icono: 'regalo', grupo: 'Principal', corto: 'Ofrendas' };
+  const historial: Enlace = { href: '/historial', texto: 'Historial', icono: 'historial', grupo: 'Consultas' };
   const enlaces: Enlace[] = [
-    veTodo ? { href: '/panel', texto: 'Panel general', icono: 'panel' } : { href: '/', texto: 'Mi departamento', icono: 'depto' },
-    { href: '/movimientos/nuevo', texto: 'Registrar movimiento', icono: 'mas' },
-    { href: '/ofrendas', texto: 'Ofrendas y diezmos', icono: 'chispa' },
-    { href: '/historial', texto: 'Historial', icono: 'historial' },
-    { href: '/reportes', texto: 'Reportes', icono: 'grafica' },
-    ...(veTodo ? [{ href: '/cuentas', texto: 'Caja y banco', icono: 'banco' }] : []),
-    ...(veTodo ? [{ href: '/proveedores', texto: 'Proveedores', icono: 'usuarios' }] : []),
-    ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado' }] : []),
-    ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo' }] : []),
-    ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes' }] : []),
-    { href: '/cuenta', texto: 'Mi cuenta', icono: 'usuarios' },
+    inicio,
+    registrar,
+    ofrendas,
+    historial,
+    { href: '/reportes', texto: 'Reportes', icono: 'grafica', grupo: 'Consultas' },
+    ...(veTodo ? [{ href: '/proveedores', texto: 'Proveedores', icono: 'recibo', grupo: 'Consultas' }] : []),
+    ...(veTodo ? [{ href: '/cuentas', texto: 'Caja y banco', icono: 'banco', grupo: 'Control' }] : []),
+    ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado', grupo: 'Control' }] : []),
+    ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo', grupo: 'Control' }] : []),
+    ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes', grupo: 'Ajustes' }] : []),
+    { href: '/cuenta', texto: 'Mi cuenta', icono: 'usuarios', grupo: 'Ajustes' },
   ];
   const iniciales = perfil.nombre
     .split(/\s+/)
@@ -49,7 +55,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           </form>
         </div>
       </nav>
+      <header className="cabecera-movil">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <span className="logo"><img src="/logo-ceiba.png" alt="" /></span>
+        <span className="titulo-movil">La Ceiba <b>Tesorería</b></span>
+        <span className="avatar" title={perfil.nombre}>{iniciales || '?'}</span>
+      </header>
       <main className="contenido">{children}</main>
+      <MenuMovil principales={[inicio, ofrendas, registrar, historial]} enlaces={enlaces} nombre={perfil.nombre} rol={NOMBRE_ROL[r]} iniciales={iniciales} />
     </div>
   );
 }
