@@ -577,3 +577,18 @@ html.oscuro .depto { color: var(--tinta); }
 html.oscuro .cambio.igual { background: #1d3446; }
 html.oscuro .soporte-elegido { border-color: #2a3f52; }
 @media (max-width: 860px) { .comparacion { grid-template-columns: 1fr; } .buscador input { font-size: 15px; } }
+
+/* Sugerencias de nombres al escribir (diezmantes) */
+.autocompletar { position: relative; }
+.autocompletar input { width: 100%; }
+.sugerencias {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 15; margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1px solid #dfe5ee; border-radius: 14px; box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16); max-height: 320px; overflow-y: auto;
+}
+.sugerencias li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.sugerencias li.resaltado, .sugerencias li:hover { background: #fff3e6; }
+.sugerencias strong { display: block; font-size: 14.5px; }
+.sugerencias small { color: var(--tinta-suave); font-size: 12.5px; }
+.inicial-sug { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: #14384d; color: #fff; font-weight: 700; }
+html.oscuro .sugerencias { background: #13222e; border-color: #2a3f52; }
+html.oscuro .sugerencias li.resaltado, html.oscuro .sugerencias li:hover { background: rgba(224, 137, 44, 0.14); }

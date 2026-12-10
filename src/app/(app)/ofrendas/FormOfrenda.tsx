@@ -47,6 +47,21 @@ export function FormOfrenda({
     const previo = aportantes.find((a) => a.documento === limpio);
     if (previo && !nombre) setNombre(previo.nombre);
   }
+  const [abierto, setAbierto] = useState(false);
+  const [resaltado, setResaltado] = useState(0);
+  const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const buscado = sinTildes(nombre.trim());
+  const sugerencias = buscado
+    ? aportantes
+        .filter((a) => sinTildes(a.nombre).split(/\s+/).some((p) => p.startsWith(buscado)) || sinTildes(a.nombre).includes(buscado) || (a.documento ?? '').includes(buscado.replace(/\D/g, '') || '§'))
+        .filter((a) => sinTildes(a.nombre) !== buscado)
+        .slice(0, 8)
+    : aportantes.slice(0, 8);
+  function escoger(a: { nombre: string; documento: string | null }) {
+    setNombre(a.nombre);
+    if (a.documento) setCedula(a.documento);
+    setAbierto(false);
+  }
   const conocido = aportantes.find((a) => a.documento && a.documento === cedula.replace(/[^0-9A-Za-z]/g, ''));
   const [efectivo, setEfectivo] = useState('');
   const [transf, setTransf] = useState('');
@@ -101,10 +116,31 @@ export function FormOfrenda({
         <div className="fila">
           <div className="campo" style={{ flex: 2 }}>
             <label htmlFor="o-apo">Nombre de quien da el diezmo</label>
-            <input id="o-apo" name="aportante" list="lista-aportantes" placeholder="Nombre y apellido" required value={nombre} onChange={(e) => elegirNombre(e.target.value)} />
-            <datalist id="lista-aportantes">
-              {aportantes.map((a) => <option key={`${a.nombre}-${a.documento}`} value={a.nombre} label={a.documento ? `C.C. ${a.documento}` : undefined} />)}
-            </datalist>
+            <div className="autocompletar">
+              <input id="o-apo" name="aportante" placeholder="Escriba el nombre o la cédula" required autoComplete="off" value={nombre}
+                onChange={(e) => { elegirNombre(e.target.value); setAbierto(true); setResaltado(0); }}
+                onFocus={() => setAbierto(true)}
+                onBlur={() => setTimeout(() => setAbierto(false), 150)}
+                onKeyDown={(e) => {
+                  if (!abierto || sugerencias.length === 0) return;
+                  if (e.key === 'ArrowDown') { e.preventDefault(); setResaltado((i) => Math.min(i + 1, sugerencias.length - 1)); }
+                  if (e.key === 'ArrowUp') { e.preventDefault(); setResaltado((i) => Math.max(i - 1, 0)); }
+                  if (e.key === 'Enter') { e.preventDefault(); escoger(sugerencias[resaltado]); }
+                }}
+                role="combobox" aria-expanded={abierto && sugerencias.length > 0} aria-controls="sug-aportantes" />
+              {abierto && sugerencias.length > 0 && (
+                <ul id="sug-aportantes" className="sugerencias" role="listbox">
+                  {sugerencias.map((a, i) => (
+                    <li key={`${a.nombre}-${a.documento}`} role="option" aria-selected={i === resaltado}
+                      className={i === resaltado ? 'resaltado' : ''}
+                      onMouseDown={(e) => { e.preventDefault(); escoger(a); }}>
+                      <span className="inicial-sug">{a.nombre.charAt(0).toUpperCase()}</span>
+                      <span><strong>{a.nombre}</strong>{a.documento && <small>C.C. {a.documento}</small>}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div className="campo" style={{ flex: 1 }}>
             <label htmlFor="o-doc">Cédula</label>
