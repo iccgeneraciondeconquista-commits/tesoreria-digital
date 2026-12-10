@@ -569,4 +569,89 @@ do $$ begin
 end $$;
 reset role;
 
+-- 25. Retención en la fuente y proveedores (terceros)
+do $$ begin
+  assert public.calcular_dv('900716982') = 6, 'DV de La Ceiba';
+  assert public.calcular_dv('800197268') = 4, 'DV de la DIAN';
+end $$;
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare m1 bigint; m2 bigint; m3 bigint;
+begin
+  perform public.registrar_movimiento_cuenta(2, 'ingreso', 5000000, date '2027-07-01', 'Ofrenda para pruebas', caja);
+  -- Servicio de 1.000.000 a una empresa nueva: base 2 UVT, 4 % → 40.000
+  m1 := public.registrar_movimiento_cuenta(2, 'gasto', 1000000, date '2027-07-02', 'Mantenimiento del sonido', caja,
+    p_beneficiario => 'Sonido Total SAS', p_tercero_documento => '900.123.456', p_retencion => 'servicios');
+  assert (select retencion_valor from public.movimientos where id = m1) = 40000, 'retención servicios 4 %';
+  assert (select tipo_documento from public.terceros where documento = '900123456') = 'NIT', 'tercero creado como NIT';
+  assert (select dv from public.terceros where documento = '900123456') = public.calcular_dv('900123456'), 'DV calculado';
+  -- Compra pequeña: no supera 10 UVT → sin retención pero con el concepto
+  m2 := public.registrar_movimiento_cuenta(2, 'gasto', 100000, date '2027-07-02', 'Cables', caja,
+    p_tercero_documento => '900123456', p_retencion => 'compras');
+  assert (select retencion_valor from public.movimientos where id = m2) = 0, 'compra bajo la base no retiene';
+  assert (select beneficiario from public.movimientos where id = m2) = 'Sonido Total SAS', 'toma el nombre del tercero';
+  -- Persona no declarante: tarifa mayor
+  update public.terceros set declarante = false where documento = '900123456';
+  m3 := public.registrar_movimiento_cuenta(2, 'gasto', 1000000, date '2027-07-03', 'Otro servicio', caja,
+    p_tercero_documento => '900123456', p_retencion => 'servicios');
+  assert (select retencion_valor from public.movimientos where id = m3) = 60000, 'no declarante 6 %';
+  begin
+    perform public.registrar_movimiento_cuenta(2, 'gasto', 500000, date '2027-07-03', 'Sin NIT', caja, p_retencion => 'servicios');
+    raise exception 'FALLO: retención sin NIT';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  begin
+    perform public.registrar_movimiento_cuenta(2, 'ingreso', 500000, date '2027-07-03', 'Ingreso', caja,
+      p_tercero_documento => '900123456', p_retencion => 'servicios');
+    raise exception 'FALLO: retención en un ingreso';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  -- La importación (9 datos) sigue funcionando
+  perform public.registrar_movimiento_cuenta(2, 'gasto', 1000, date '2027-07-03', 'Sin tercero', caja, null, null, 'Tienda');
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$ begin
+  update public.conceptos_retencion set tarifa_declarante = 50 where clave = 'servicios';
+  assert (select tarifa_declarante from public.conceptos_retencion where clave = 'servicios') = 4, 'el líder no cambia tarifas';
+end $$;
+reset role;
+
+-- 26. Arqueo de caja y campañas
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare a bigint; c bigint;
+begin
+  a := public.registrar_arqueo(caja, '{"50000": 2, "1000": 3, "500": 4}'::jsonb, 'Arqueo de prueba');
+  assert (select contado from public.arqueos where id = a) = 105000, 'suma del arqueo';
+  assert (select esperado from public.arqueos where id = a) = public.saldo_cuenta(caja), 'compara con el saldo';
+  begin
+    perform public.registrar_arqueo(caja, '{"abc": 1}'::jsonb);
+    raise exception 'FALLO: denominación inválida';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  insert into public.campanas (nombre, meta, departamento_id, desde) values ('Construcción', 5000000, 2, date '2027-07-01') returning id into c;
+  perform public.registrar_movimiento_cuenta(2, 'ingreso', 300000, date '2027-07-04', 'Ofrenda construcción', caja);
+  assert (select recogido from public.v_campanas where id = c) >= 300000, 'la campaña suma los ingresos';
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+begin
+  begin
+    perform public.registrar_arqueo(caja, '{"1000": 1}'::jsonb);
+    raise exception 'FALLO: el líder hizo arqueo';
+  exception when others then if sqlerrm like 'FALLO%' then raise; end if;
+  end;
+  assert (select count(*) from public.arqueos) = 0, 'el líder no ve arqueos';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
