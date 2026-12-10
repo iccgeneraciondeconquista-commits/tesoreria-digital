@@ -269,3 +269,42 @@ export async function guardarAjustes(_p: Resultado, d: FormData): Promise<Result
   revalidatePath('/', 'layout');
   return { ok: true, mensaje: 'Alertas guardadas.' };
 }
+
+// ---------- Diezmantes (personas que dan diezmo) ----------
+function datosDiezmante(d: FormData) {
+  return {
+    nombre: texto(d, 'nombre'),
+    documento: texto(d, 'documento').replace(/[^0-9A-Za-z]/g, ''),
+    telefono: texto(d, 'telefono') || null,
+    correo: texto(d, 'correo') || null,
+    direccion: texto(d, 'direccion') || null,
+    nota: texto(d, 'nota') || null,
+  };
+}
+
+export async function guardarDiezmante(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const datos = datosDiezmante(d);
+  if (!datos.nombre) return { ok: false, mensaje: 'Escriba el nombre.' };
+  if (!datos.documento) return { ok: false, mensaje: 'Escriba la cédula.' };
+  const id = Number(texto(d, 'id')) || null;
+  const { error } = id
+    ? await supabase.from('diezmantes').update(datos).eq('id', id)
+    : await supabase.from('diezmantes').insert(datos);
+  if (error) {
+    if (error.code === '23505') return { ok: false, mensaje: 'Ya hay una persona registrada con esa cédula.' };
+    return { ok: false, mensaje: mensajeError(error) };
+  }
+  revalidatePath('/diezmantes');
+  revalidatePath('/ofrendas');
+  return { ok: true, mensaje: id ? 'Datos actualizados.' : 'Persona agregada.' };
+}
+
+export async function cambiarEstadoDiezmante(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const { error } = await supabase.from('diezmantes').update({ activo: texto(d, 'activo') === '1' }).eq('id', Number(texto(d, 'id')));
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/diezmantes');
+  revalidatePath('/ofrendas');
+  return { ok: true, mensaje: 'Listo.' };
+}

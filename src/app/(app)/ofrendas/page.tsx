@@ -59,7 +59,11 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
     p.total += total(r);
     porPersona.set(k, p);
   }
-  const aportantes = [...porPersona.values()].map((p) => ({ nombre: p.nombre, documento: p.documento }));
+  // Personas guardadas en la lista de diezmantes (solo la ve Tesorería); si no, las de este año.
+  const { data: guardados } = await supabase.from('diezmantes').select('nombre, documento').eq('activo', true).order('nombre').limit(2000);
+  const aportantes = guardados?.length
+    ? guardados.map((p) => ({ nombre: p.nombre as string, documento: p.documento as string }))
+    : [...porPersona.values()].map((p) => ({ nombre: p.nombre, documento: p.documento }));
   const sum = (k: 'Ofrenda' | 'Diezmos' | 'Ofrenda especial') => porMes.reduce((s, m) => s + m[k], 0);
   const totalAnio = sum('Ofrenda') + sum('Diezmos') + sum('Ofrenda especial');
 
@@ -186,6 +190,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
                   <th>Cédula</th>
                   <th className="num">Veces</th>
                   <th className="num">Total</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -195,6 +200,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
                     <td className="sub">{p.documento ?? '—'}</td>
                     <td className="num">{p.veces}</td>
                     <td className="num"><strong>{cop(p.total)}</strong></td>
+                    <td>{p.documento && <a href={`/api/certificado?doc=${p.documento}&anio=${anio}`} target="_blank" rel="noreferrer">Certificado</a>}</td>
                   </tr>
                 ))}
               </tbody>

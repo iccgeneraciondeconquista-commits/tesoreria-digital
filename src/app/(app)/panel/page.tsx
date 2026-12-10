@@ -48,17 +48,43 @@ export default async function Panel() {
   const { data: movs } = await supabase
     .from('movimientos')
     .select('fecha, naturaleza, monto, departamentos!inner(eliminado)')
-    .gte('fecha', `${anio}-01-01`)
+    .gte('fecha', `${anio - 1}-12-01`)
     .lt('fecha', `${anio + 1}-01-01`)
     .is('anulado_por', null)
     .not('tipo', 'in', '(reverso,saldo_inicial,traslado_entrada,traslado_salida)')
     .eq('departamentos.eliminado', false);
   const meses = MESES.map((m) => ({ mes: m.slice(0, 3), entradas: 0, salidas: 0 }));
+  // Mes actual y mes anterior (para comparar).
+  const claveMes = (a: number, m: number) => `${a}-${String(m + 1).padStart(2, '0')}`;
+  const actualK = claveMes(anio, mesHoy);
+  const anteriorK = mesHoy === 0 ? claveMes(anio - 1, 11) : claveMes(anio, mesHoy - 1);
+  const porMes = new Map<string, { entradas: number; salidas: number; ofrendas: number }>();
+  const de = (k: string) => {
+    if (!porMes.has(k)) porMes.set(k, { entradas: 0, salidas: 0, ofrendas: 0 });
+    return porMes.get(k)!;
+  };
   for (const m of movs ?? []) {
-    const i = Number(m.fecha.slice(5, 7)) - 1;
-    if (m.naturaleza === 'entrada') meses[i].entradas += Number(m.monto);
-    else meses[i].salidas += Number(m.monto);
+    const k = m.fecha.slice(0, 7);
+    if (m.naturaleza === 'entrada') de(k).entradas += Number(m.monto);
+    else de(k).salidas += Number(m.monto);
+    if (m.fecha.startsWith(String(anio))) {
+      const i = Number(m.fecha.slice(5, 7)) - 1;
+      if (m.naturaleza === 'entrada') meses[i].entradas += Number(m.monto);
+      else meses[i].salidas += Number(m.monto);
+    }
   }
+  const { data: recs } = await supabase.from('v_recaudos').select('fecha, efectivo, transferencias').gte('fecha', `${anteriorK}-01`);
+  for (const r of recs ?? []) de(r.fecha.slice(0, 7)).ofrendas += Number(r.efectivo) + Number(r.transferencias);
+  const ahora = de(actualK);
+  const antes = de(anteriorK);
+  const nombreAnterior = MESES[mesHoy === 0 ? 11 : mesHoy - 1];
+  const cambio = (a: number, b: number, subirEsMalo = false) => {
+    if (!b && !a) return { txt: 'Sin datos', cls: 'igual' };
+    if (!b) return { txt: 'Nuevo este mes', cls: subirEsMalo ? 'sube malo' : 'sube' };
+    const pct = Math.round(((a - b) / b) * 100);
+    if (pct === 0) return { txt: 'Igual', cls: 'igual' };
+    return { txt: `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}% vs. ${nombreAnterior}`, cls: pct > 0 ? (subirEsMalo ? 'sube malo' : 'sube') : 'baja' };
+  };
   const mesActual = meses[mesHoy];
   const maxSaldo = Math.max(1, ...lista.map((d) => Math.abs(Number(d.disponible))));
 
@@ -129,6 +155,29 @@ export default async function Panel() {
           </ul>
         </section>
       )}
+      <section className="tarjeta">
+        <div className="encabezado" style={{ marginBottom: 12 }}>
+          <h2>{MESES[mesHoy][0].toUpperCase() + MESES[mesHoy].slice(1)} comparado con {nombreAnterior}</h2>
+          <a className="boton secundario" href={`/api/reporte?anio=${anteriorK.slice(0, 4)}&mes=${Number(anteriorK.slice(5))}`}><Icono nombre="descarga" tam={18} />Informe de {nombreAnterior} (PDF)</a>
+        </div>
+        <div className="comparacion">
+          {([
+            ['Ingresos', ahora.entradas, antes.entradas, false],
+            ['Gastos', ahora.salidas, antes.salidas, true],
+            ['Ofrendas y diezmos', ahora.ofrendas, antes.ofrendas, false],
+          ] as const).map(([t, a, b, malo]) => {
+            const c = cambio(a, b, malo);
+            return (
+              <div key={t} className="compara">
+                <span className="titulo">{t}</span>
+                <strong>{cop(a)}</strong>
+                <span className={`cambio ${c.cls}`}>{c.txt}</span>
+                <span className="antes">{nombreAnterior}: {cop(b)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
       <section className="graficas">
         <div className="tarjeta">
           <div className="encabezado" style={{ marginBottom: 6 }}>

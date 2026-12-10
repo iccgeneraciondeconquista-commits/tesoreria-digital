@@ -20,7 +20,9 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     registrar,
     ofrendas,
     historial,
+    { href: '/buscar', texto: 'Buscar', icono: 'lupa', grupo: 'Consultas' },
     { href: '/reportes', texto: 'Reportes', icono: 'grafica', grupo: 'Consultas' },
+    ...(veTodo ? [{ href: '/diezmantes', texto: 'Diezmantes', icono: 'corazon', grupo: 'Consultas' }] : []),
     ...(veTodo ? [{ href: '/proveedores', texto: 'Proveedores', icono: 'recibo', grupo: 'Consultas' }] : []),
     ...(veTodo ? [{ href: '/cuentas', texto: 'Caja y banco', icono: 'banco', grupo: 'Control' }] : []),
     ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado', grupo: 'Control' }] : []),
@@ -44,7 +46,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
             <small>Iglesia Centro Cristiano</small>
           </span>
         </div>
-        <MenuEnlaces enlaces={enlaces} />
+        <form action="/buscar" className="buscar-menu" role="search">
+          <Icono nombre="lupa" tam={18} />
+          <input name="q" placeholder="Buscar movimiento…" aria-label="Buscar movimiento" />
+        </form>
+        <MenuEnlaces enlaces={enlaces.filter((e) => e.href !== '/buscar')} />
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <BotonTema />
         <div className="usuario">
@@ -63,6 +69,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <span className="logo"><img src="/logo-ceiba.png" alt="" /></span>
         <span className="titulo-movil">La Ceiba <b>Tesorería</b></span>
+        <a href="/buscar" className="lupa-movil" aria-label="Buscar"><Icono nombre="lupa" tam={20} /></a>
         <BotonTema />
         <span className="avatar" title={perfil.nombre}>{iniciales || '?'}</span>
       </header>

@@ -39,8 +39,15 @@ export function FormOfrenda({
   function elegirNombre(v: string) {
     setNombre(v);
     const previo = aportantes.find((a) => a.nombre.toLowerCase() === v.trim().toLowerCase());
-    if (previo?.documento && !cedula) setCedula(previo.documento);
+    if (previo?.documento) setCedula(previo.documento);
   }
+  function elegirCedula(v: string) {
+    setCedula(v);
+    const limpio = v.replace(/[^0-9A-Za-z]/g, '');
+    const previo = aportantes.find((a) => a.documento === limpio);
+    if (previo && !nombre) setNombre(previo.nombre);
+  }
+  const conocido = aportantes.find((a) => a.documento && a.documento === cedula.replace(/[^0-9A-Za-z]/g, ''));
   const [efectivo, setEfectivo] = useState('');
   const [transf, setTransf] = useState('');
   const total = (Number(efectivo.replace(/\D/g, '')) || 0) + (Number(transf.replace(/\D/g, '')) || 0);
@@ -96,13 +103,16 @@ export function FormOfrenda({
             <label htmlFor="o-apo">Nombre de quien da el diezmo</label>
             <input id="o-apo" name="aportante" list="lista-aportantes" placeholder="Nombre y apellido" required value={nombre} onChange={(e) => elegirNombre(e.target.value)} />
             <datalist id="lista-aportantes">
-              {aportantes.map((a) => <option key={a.nombre} value={a.nombre} />)}
+              {aportantes.map((a) => <option key={`${a.nombre}-${a.documento}`} value={a.nombre} label={a.documento ? `C.C. ${a.documento}` : undefined} />)}
             </datalist>
           </div>
           <div className="campo" style={{ flex: 1 }}>
             <label htmlFor="o-doc">Cédula</label>
-            <input id="o-doc" name="documento" inputMode="numeric" placeholder="Ej. 1234567890" required value={cedula} onChange={(e) => setCedula(e.target.value)} />
+            <input id="o-doc" name="documento" inputMode="numeric" placeholder="Ej. 1234567890" required value={cedula} onChange={(e) => elegirCedula(e.target.value)} />
           </div>
+          <span className="sub" style={{ flexBasis: '100%' }}>
+            {conocido ? `✓ ${conocido.nombre} ya está en la lista de diezmantes.` : 'Escriba el nombre y escoja de la lista. Si es nueva, queda guardada para la próxima vez.'}
+          </span>
         </div>
       )}
       <div className="fila">

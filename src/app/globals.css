@@ -550,3 +550,30 @@ html.oscuro .insignia.negativo { background: rgba(251, 113, 133, 0.2); color: #f
 html.oscuro .acceso { color: var(--tinta); }
 html.oscuro .barra-saldo { color: var(--tinta); }
 html.oscuro .depto { color: var(--tinta); }
+
+/* Mejoras v5: buscador, foto del soporte, comparación de meses, diezmantes */
+.buscador { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 18px; }
+.buscador .ico { color: var(--tinta-suave); display: grid; }
+.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; box-shadow: none !important; }
+.buscar-menu { display: flex; align-items: center; gap: 8px; margin: 0 4px; padding: 0 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }
+.buscar-menu svg { color: #8fb0c2; flex: none; }
+.buscar-menu input { flex: 1; min-width: 0; min-height: 40px; background: transparent; border: 0; color: #fff; padding: 0; font-size: 14px; box-shadow: none !important; }
+.buscar-menu input::placeholder { color: #8fb0c2; }
+.cabecera-movil .lupa-movil { color: #fff; display: grid; place-items: center; padding: 7px; border-radius: 10px; }
+.soporte-elegido { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; border: 2px dashed #d6dbe8; }
+.soporte-elegido img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+.soporte-elegido .ico { width: 64px; height: 64px; border-radius: 10px; display: grid; place-items: center; background: #f1f6f8; color: #14384d; }
+.boton-camara { border-color: #e0892c !important; color: #c56a12 !important; }
+.comparacion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.compara { display: flex; flex-direction: column; gap: 4px; }
+.compara .titulo { font-size: 13px; color: var(--tinta-suave); font-weight: 600; }
+.compara strong { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 22px; }
+.compara .antes { font-size: 12.5px; color: var(--tinta-suave); }
+.cambio { align-self: flex-start; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.cambio.sube { background: var(--verde-fondo); color: var(--verde); }
+.cambio.baja { background: var(--rojo-fondo); color: var(--rojo); }
+.cambio.sube.malo { background: #fff3d6; color: #a15c00; }
+.cambio.igual { background: #eef2f6; color: var(--tinta-suave); }
+html.oscuro .cambio.igual { background: #1d3446; }
+html.oscuro .soporte-elegido { border-color: #2a3f52; }
+@media (max-width: 860px) { .comparacion { grid-template-columns: 1fr; } .buscador input { font-size: 15px; } }

@@ -10,6 +10,7 @@ type Cat = { id: number; nombre: string; tipo: string };
 type Cuenta = { id: number; nombre: string };
 
 import { Icono } from '@/components/Icono';
+import { SoporteFoto } from '@/components/SoporteFoto';
 
 const TIPOS = [
   { v: 'gasto', t: 'Gasto', d: 'Pago o compra', i: 'abajo', c: 'naranja' },
@@ -154,10 +155,7 @@ export function FormMovimiento({
         <textarea id="descripcion" name="descripcion" rows={2} required />
       </div>
       {tipo !== 'traslado' && (
-        <div className="campo">
-          <label htmlFor="soporte">Soporte (factura, recibo o foto)</label>
-          <input id="soporte" name="soporte" type="file" accept="image/*,application/pdf" />
-        </div>
+        <SoporteFoto />
       )}
       <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : 'Registrar'}</button>
       <span className="sub">El saldo cambia apenas lo registras. Queda en el historial con tu nombre y no se puede borrar.</span>
