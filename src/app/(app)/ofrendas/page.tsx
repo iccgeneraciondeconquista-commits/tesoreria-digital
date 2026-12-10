@@ -79,6 +79,7 @@ export default async function Ofrendas({ searchParams }: { searchParams: Promise
             {[anio + 1, anio, anio - 1, anio - 2].map((a) => <option key={a}>{a}</option>)}
           </select>
           <button className="boton secundario">Ver</button>
+          <a className="boton secundario" href={`/api/exportar?tipo=ofrendas&anio=${anio}`}><Icono nombre="descarga" tam={18} />Excel</a>
         </form>
       </div>
 

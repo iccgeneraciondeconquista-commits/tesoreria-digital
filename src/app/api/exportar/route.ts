@@ -59,6 +59,47 @@ export async function GET(req: NextRequest) {
     return excel(`saldos-${hoy}.xlsx`, 'Saldos', filas, [2, 3, 4, 5]);
   }
 
+  const anio = Number(p.get('anio')) || Number(hoy.slice(0, 4));
+
+  if (p.get('tipo') === 'ofrendas') {
+    const { data } = await supabase
+      .from('v_recaudos')
+      .select('fecha, culto, clase, departamento, aportante, aportante_documento, efectivo, transferencias, contado_por_1, contado_por_2')
+      .gte('fecha', `${anio}-01-01`)
+      .lte('fecha', `${anio}-12-31`)
+      .order('fecha')
+      .order('id');
+    const filas: Celda[][] = [['Fecha', 'Culto', 'Clase', 'Departamento', 'Quién dio (diezmo)', 'Cédula', 'Efectivo', 'Transferencias', 'Total', 'Contó 1', 'Contó 2']];
+    for (const r of data ?? []) {
+      const ef = Number(r.efectivo);
+      const tr = Number(r.transferencias);
+      filas.push([r.fecha, r.culto, r.clase, r.departamento, r.aportante, r.aportante_documento, ef, tr, ef + tr, r.contado_por_1, r.contado_por_2]);
+    }
+    return excel(`ofrendas-y-diezmos-${anio}.xlsx`, `Ofrendas ${anio}`, filas, [6, 7, 8]);
+  }
+
+  if (p.get('tipo') === 'diezmantes') {
+    // La base de datos solo entrega esta lista a administrador, pastor, tesorero y auditor.
+    const [{ data: personas }, { data: recs }] = await Promise.all([
+      supabase.from('diezmantes').select('nombre, documento, telefono, correo, direccion, nota, activo').order('nombre').limit(5000),
+      supabase.from('v_recaudos').select('aportante_documento, efectivo, transferencias').eq('clase', 'Diezmos').gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`),
+    ]);
+    const tot = new Map<string, { veces: number; total: number }>();
+    for (const r of recs ?? []) {
+      if (!r.aportante_documento) continue;
+      const t = tot.get(r.aportante_documento) ?? { veces: 0, total: 0 };
+      t.veces += 1;
+      t.total += Number(r.efectivo) + Number(r.transferencias);
+      tot.set(r.aportante_documento, t);
+    }
+    const filas: Celda[][] = [['Nombre', 'Cédula', 'Teléfono', 'Correo', 'Dirección', 'Nota', 'Estado', `Veces que dio en ${anio}`, `Total diezmos ${anio}`]];
+    for (const d of personas ?? []) {
+      const t = tot.get(d.documento) ?? { veces: 0, total: 0 };
+      filas.push([d.nombre, d.documento, d.telefono, d.correo, d.direccion, d.nota, d.activo ? 'Activo' : 'Inactivo', t.veces, t.total]);
+    }
+    return excel(`diezmantes-${anio}.xlsx`, 'Diezmantes', filas, [8]);
+  }
+
   let q = supabase
     .from('movimientos')
     .select('id, fecha, tipo, naturaleza, monto, descripcion, sobregiro_autorizado_por, anulado_por, motivo_anulacion, reverso_de, departamentos!inner(nombre, eliminado), categorias(nombre), cuentas(nombre)')
