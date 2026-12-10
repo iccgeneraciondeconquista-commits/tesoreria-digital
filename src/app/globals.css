@@ -431,3 +431,122 @@ form.formulario { max-width: 760px; }
   .pastillas label { padding: 8px 10px; font-size: 13.5px; }
 }
 @media (max-width: 860px) { .opcion-tipo small { display: none; } .opcion-tipo { min-height: 56px; } }
+
+/* =========================================================
+   Mejoras v4: gráficas del panel, tarjetas con ícono y alertas de color,
+   entrada elegante, modo oscuro.
+   ========================================================= */
+.graficas { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.resumen-mes { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-bottom: 10px; color: var(--tinta-suave); }
+.resumen-mes .entrada, .resumen-mes .salida-txt { font-weight: 700; }
+.salida-txt { color: #c56a12; }
+.barras-saldo { display: flex; flex-direction: column; gap: 12px; }
+.barra-saldo { --color: #14384d; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n m' 'p p'; gap: 6px 10px; text-decoration: none; color: inherit; }
+.barra-saldo .nombre { grid-area: n; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-saldo strong { grid-area: m; font-variant-numeric: tabular-nums; font-size: 14px; }
+.barra-saldo .pista { grid-area: p; height: 10px; border-radius: 999px; background: #edf0f3; overflow: hidden; }
+.barra-saldo .pista span { display: block; height: 100%; border-radius: 999px; background: var(--color); }
+.barra-saldo.estado-bajo .pista span { background: repeating-linear-gradient(135deg, #f59e0b 0 8px, #fbbf24 8px 16px); }
+.barra-saldo.estado-negativo .pista span { background: var(--rojo); }
+.barra-saldo:hover .nombre { color: #c56a12; }
+@media (max-width: 1100px) { .graficas { grid-template-columns: 1fr; } }
+
+/* Tarjeta de ministerio: ícono y alertas de color */
+.depto .inicial svg { display: block; }
+.insignia { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; position: relative; z-index: 1; }
+.insignia.bajo { background: #fff3d6; color: #a15c00; }
+.insignia.negativo { background: var(--rojo-fondo); color: #be123c; }
+.depto.estado-bajo { border-top-color: #f59e0b; box-shadow: 0 0 0 2px #fde7b0, var(--sombra); }
+.depto.estado-bajo .uso div { background: repeating-linear-gradient(135deg, #f59e0b 0 8px, #fbbf24 8px 16px); }
+.depto.estado-negativo { border-top-color: var(--rojo); box-shadow: 0 0 0 2px #fecdd3, var(--sombra); background: linear-gradient(180deg, #fff5f7, #fff 50%); }
+.depto.estado-negativo .uso div { background: var(--rojo); }
+
+/* Entrada elegante: foto de fondo (si existe /fondo-iglesia.jpg) y versículo */
+.login .lado {
+  background:
+    linear-gradient(160deg, rgba(8, 26, 38, 0.92) 0%, rgba(20, 56, 77, 0.82) 55%, rgba(31, 122, 140, 0.75) 100%),
+    url('/fondo-iglesia.jpg') center / cover no-repeat,
+    var(--heroe);
+}
+.login .lado::before { background: rgba(240, 160, 75, 0.18); filter: blur(8px); }
+.versiculo { margin: 0; padding: 18px 22px; border-left: 4px solid var(--dorado); background: rgba(255, 255, 255, 0.07); border-radius: 0 16px 16px 0; max-width: 460px; backdrop-filter: blur(4px); }
+.versiculo blockquote { margin: 0; font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 19px; line-height: 1.45; font-style: italic; color: #fff; }
+.versiculo figcaption { margin-top: 8px; color: var(--dorado); font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+.login .formulario-login { background: radial-gradient(600px 400px at 80% 0%, rgba(224, 137, 44, 0.14), transparent 60%), radial-gradient(500px 400px at 0% 100%, rgba(31, 122, 140, 0.12), transparent 60%), var(--fondo); }
+.login .tarjeta { position: relative; overflow: hidden; box-shadow: 0 24px 60px rgba(17, 52, 71, 0.16); border-top: 5px solid var(--naranja); }
+.arbol-login { position: absolute; width: 180px; right: -40px; top: -30px; opacity: 0.08; pointer-events: none; }
+@media (max-width: 860px) { .versiculo blockquote { font-size: 16px; } .arbol-login { width: 120px; } }
+
+/* Botón de modo oscuro */
+.boton-tema { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #b5cad6; font: inherit; font-size: 14px; cursor: pointer; }
+.boton-tema:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.cabecera-movil .boton-tema { width: auto; padding: 7px; border-radius: 10px; }
+.cabecera-movil .boton-tema span { display: none; }
+
+/* ---------- Modo oscuro ---------- */
+html.oscuro {
+  --tinta: #e6edf3; --tinta-suave: #94a7b8; --fondo: #0b1620; --tarjeta: #13222e; --borde: #24384a;
+  --verde: #34d399; --verde-fondo: rgba(52, 211, 153, 0.12); --rojo: #fb7185; --rojo-fondo: rgba(251, 113, 133, 0.13);
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+html.oscuro body { background: radial-gradient(900px 520px at 100% -10%, rgba(224, 137, 44, 0.1), transparent 60%), radial-gradient(800px 600px at -10% 30%, rgba(31, 122, 140, 0.12), transparent 60%), var(--fondo); }
+html.oscuro a { color: #8fd0e4; }
+html.oscuro .tarjeta:not(.grande):not([class*='tono-']), html.oscuro .acceso, html.oscuro .login .tarjeta { background: var(--tarjeta); border-color: var(--borde); color: var(--tinta); }
+html.oscuro .depto.estado-negativo { background: linear-gradient(180deg, rgba(251, 113, 133, 0.12), var(--tarjeta) 50%); }
+html.oscuro .depto .monto { filter: brightness(1.35); }
+html.oscuro .campo label, html.oscuro fieldset legend { color: #c5d3df; }
+html.oscuro input, html.oscuro select, html.oscuro textarea { background: #0e1b25; border-color: #2a3f52; color: var(--tinta); }
+html.oscuro input:focus, html.oscuro select:focus, html.oscuro textarea:focus { background: #0b1620; border-color: #3fa3c4; }
+html.oscuro th { background: #0e2a3a; color: #cfe3ee; }
+html.oscuro td { border-bottom-color: #1f3242; }
+html.oscuro tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
+html.oscuro tbody tr:hover td { background: rgba(224, 137, 44, 0.08); }
+html.oscuro .salida { color: var(--tinta); }
+html.oscuro .etiqueta { background: #1d3446; color: #cfe3ee; }
+html.oscuro .boton.secundario { background: #172b3a; color: #e6edf3; border-color: #2a3f52; }
+html.oscuro .boton.secundario:hover { background: #1d3446; }
+html.oscuro .boton.peligro { background: transparent; border-color: #7f1d3a; }
+html.oscuro .aviso.ok { color: #6ee7b7; }
+html.oscuro .aviso.error { color: #fda4af; }
+html.oscuro .uso, html.oscuro .barra, html.oscuro .barra-saldo .pista, html.oscuro .depto .uso { background: #22364a; }
+html.oscuro .opcion-tipo, html.oscuro .pastillas label { background: #0e1b25; border-color: #2a3f52; }
+html.oscuro .opcion-tipo.elegida { background: color-mix(in srgb, var(--c) 16%, #13222e); }
+html.oscuro .opcion-tipo .ico { background: color-mix(in srgb, var(--c) 22%, #13222e); }
+html.oscuro .pastillas label.elegida { background: #e0892c; border-color: #e0892c; color: #0b1620; }
+html.oscuro .insignia.bajo { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+html.oscuro .depto.estado-bajo { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), var(--sombra); }
+html.oscuro .depto.estado-negativo { box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35), var(--sombra); }
+html.oscuro .tabs-movil { background: #101e29; border-top-color: #24384a; }
+html.oscuro .tabs-movil a.centro .ico { border-color: #101e29; }
+html.oscuro .tabs-movil .activo { color: #fff; }
+html.oscuro .tabs-movil .activo .ico { background: rgba(224, 137, 44, 0.2); color: #f0a04b; }
+html.oscuro .hoja { background: #13222e; }
+html.oscuro .rejilla-hoja a { background: #0e1b25; color: var(--tinta); }
+html.oscuro .rejilla-hoja a .ico { background: #172b3a; color: #8fd0e4; }
+html.oscuro .login .formulario-login { background: var(--fondo); }
+html.oscuro svg text { fill: #94a7b8; }
+html.oscuro svg line { stroke: #24384a; }
+html.oscuro .alertas { background: var(--tarjeta); }
+html.oscuro svg rect[fill='#f3f6f8'] { fill: #1d3446; }
+
+/* Página pública de verificación */
+.verificar { min-height: 100vh; display: grid; place-items: center; padding: 24px 14px; background: var(--heroe); }
+.verificar .tarjeta { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; padding: 30px; border-top: 5px solid var(--naranja); }
+.logo-verificar { width: 150px; align-self: center; }
+.verificar h1 { font-size: 24px; text-align: center; }
+.verificar .sub { text-align: center; }
+.resultado { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 14px; line-height: 1.5; }
+.resultado .ico { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; }
+.resultado.bueno { background: var(--verde-fondo); color: #065f46; }
+.resultado.bueno .ico { background: #059669; }
+.resultado.malo { background: var(--rojo-fondo); color: #9f1239; }
+.resultado.malo .ico { background: #e11d48; }
+.resultado .valor { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 800; font-size: 22px; margin-top: 4px; }
+html.oscuro .boton { color: #fff; }
+html.oscuro .boton.secundario { color: #e6edf3; }
+html.oscuro .boton.peligro { color: var(--rojo); }
+html.oscuro .insignia.negativo { background: rgba(251, 113, 133, 0.2); color: #fecdd3; }
+html.oscuro .acceso { color: var(--tinta); }
+html.oscuro .barra-saldo { color: var(--tinta); }
+html.oscuro .depto { color: var(--tinta); }

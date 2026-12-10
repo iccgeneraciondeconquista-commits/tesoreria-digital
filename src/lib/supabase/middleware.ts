@@ -25,7 +25,7 @@ export async function actualizarSesion(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const publica = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/api/cron/');
+  const publica = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/api/cron/') || request.nextUrl.pathname.startsWith('/verificar');
   if (!user && !publica) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

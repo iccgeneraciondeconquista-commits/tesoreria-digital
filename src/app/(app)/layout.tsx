@@ -1,4 +1,5 @@
 import { Icono } from '@/components/Icono';
+import { BotonTema } from '@/components/BotonTema';
 import { MenuEnlaces, MenuMovil, type Enlace } from '@/components/MenuEnlaces';
 import { obtenerSesion } from '@/lib/sesion';
 import { NOMBRE_ROL } from '@/lib/tipos';
@@ -44,6 +45,8 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           </span>
         </div>
         <MenuEnlaces enlaces={enlaces} />
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <BotonTema />
         <div className="usuario">
           <span className="avatar">{iniciales || '?'}</span>
           <span className="quien">
@@ -54,11 +57,13 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
             <button type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><Icono nombre="salir" tam={18} /></button>
           </form>
         </div>
+        </div>
       </nav>
       <header className="cabecera-movil">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <span className="logo"><img src="/logo-ceiba.png" alt="" /></span>
         <span className="titulo-movil">La Ceiba <b>Tesorería</b></span>
+        <BotonTema />
         <span className="avatar" title={perfil.nombre}>{iniciales || '?'}</span>
       </header>
       <main className="contenido">{children}</main>

@@ -1,11 +1,13 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { obtenerSesion } from '@/lib/sesion';
-import { cop, hoyLargo } from '@/lib/formato';
+import { cop, hoyLargo, hoyBogota, MESES } from '@/lib/formato';
+import { COLORES_MINISTERIO, iconoMinisterio } from '@/lib/ministerio';
+import { GraficaMensual } from '@/components/GraficaMensual';
 import type { Saldo } from '@/lib/tipos';
 import { Icono } from '@/components/Icono';
 
-const COLORES = ['#1f7a8c', '#e0892c', '#10a37f', '#c2410c', '#2563a8', '#b4234a', '#14384d', '#d97706', '#0f8f8a', '#7c4dbd'];
+const COLORES = COLORES_MINISTERIO;
 
 export default async function Panel() {
   const { supabase, perfil } = await obtenerSesion();
@@ -37,6 +39,28 @@ export default async function Panel() {
         .limit(5)
     : { data: [] };
   const bajos = lista.filter((d) => Number(d.disponible) < saldoBajo);
+  const estado = (d: Saldo) => (Number(d.disponible) < 0 ? 'negativo' : Number(d.disponible) < saldoBajo ? 'bajo' : 'ok');
+
+  // Gráfica: ingresos y gastos de la iglesia por mes (sin traslados internos ni saldos iniciales).
+  const hoy = hoyBogota();
+  const anio = Number(hoy.slice(0, 4));
+  const mesHoy = Number(hoy.slice(5, 7)) - 1;
+  const { data: movs } = await supabase
+    .from('movimientos')
+    .select('fecha, naturaleza, monto, departamentos!inner(eliminado)')
+    .gte('fecha', `${anio}-01-01`)
+    .lt('fecha', `${anio + 1}-01-01`)
+    .is('anulado_por', null)
+    .not('tipo', 'in', '(reverso,saldo_inicial,traslado_entrada,traslado_salida)')
+    .eq('departamentos.eliminado', false);
+  const meses = MESES.map((m) => ({ mes: m.slice(0, 3), entradas: 0, salidas: 0 }));
+  for (const m of movs ?? []) {
+    const i = Number(m.fecha.slice(5, 7)) - 1;
+    if (m.naturaleza === 'entrada') meses[i].entradas += Number(m.monto);
+    else meses[i].salidas += Number(m.monto);
+  }
+  const mesActual = meses[mesHoy];
+  const maxSaldo = Math.max(1, ...lista.map((d) => Math.abs(Number(d.disponible))));
 
   return (
     <>
@@ -105,27 +129,62 @@ export default async function Panel() {
           </ul>
         </section>
       )}
+      <section className="graficas">
+        <div className="tarjeta">
+          <div className="encabezado" style={{ marginBottom: 6 }}>
+            <h2>Ingresos y gastos {anio}</h2>
+          </div>
+          <div className="resumen-mes">
+            <span>Este mes ({MESES[mesHoy]}):</span>
+            <span className="entrada">Entró {cop(mesActual.entradas)}</span>
+            <span className="salida-txt">Salió {cop(mesActual.salidas)}</span>
+          </div>
+          <GraficaMensual datos={meses} />
+        </div>
+        <div className="tarjeta">
+          <div className="encabezado" style={{ marginBottom: 12 }}>
+            <h2>Saldo por ministerio</h2>
+          </div>
+          <div className="barras-saldo">
+            {[...lista].sort((a, b) => Number(b.disponible) - Number(a.disponible)).map((d) => {
+              const i = lista.indexOf(d);
+              const v = Number(d.disponible);
+              return (
+                <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className={`barra-saldo estado-${estado(d)}`} style={{ '--color': COLORES[i % COLORES.length] } as CSSProperties}>
+                  <span className="nombre">{d.nombre}</span>
+                  <span className="pista"><span style={{ width: `${Math.max(2, (Math.abs(v) / maxSaldo) * 100)}%` }} /></span>
+                  <strong className={v < 0 ? 'negativo' : ''}>{cop(v)}</strong>
+                </Link>
+              );
+            })}
+            {lista.length === 0 && <span className="sub">Aún no hay ministerios.</span>}
+          </div>
+        </div>
+      </section>
       {lista.length > 0 && (
         <section className="mosaico">
           {lista.map((d, i) => {
             const color = COLORES[i % COLORES.length];
             const recibido = Number(d.saldo_inicial) + Number(d.entradas);
-            const pct = recibido > 0 ? Math.min(100, Math.round((Number(d.salidas) / recibido) * 100)) : 0;
+            const queda = recibido > 0 ? Math.max(0, Math.min(100, Math.round((Number(d.disponible) / recibido) * 100))) : 0;
+            const e = estado(d);
             return (
-              <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className="tarjeta depto" style={{ '--color': color } as CSSProperties}>
+              <Link key={d.departamento_id} href={`/departamentos/${d.departamento_id}`} className={`tarjeta depto estado-${e}`} style={{ '--color': color } as CSSProperties}>
                 <div className="cabeza">
-                  <span className="inicial">{d.nombre.charAt(0).toUpperCase()}</span>
-                  <div>
+                  <span className="inicial"><Icono nombre={iconoMinisterio(d.nombre)} tam={22} /></span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <strong>{d.nombre}</strong>
                     <div className="sub">Disponible</div>
                   </div>
+                  {e !== 'ok' && <span className={`insignia ${e}`}>{e === 'negativo' ? 'En negativo' : 'Saldo bajo'}</span>}
                 </div>
                 <span className={`monto ${Number(d.disponible) < 0 ? 'negativo' : ''}`}>{cop(d.disponible)}</span>
-                <div className="uso" title="Parte de lo recibido que ya se gastó">
-                  <div style={{ width: `${pct}%` }} />
+                <div className="uso" title="Parte de lo recibido que todavía está disponible">
+                  <div style={{ width: `${queda}%` }} />
                 </div>
                 <div className="pie">
-                  <span className="entrada">Recibido: {cop(Number(d.saldo_inicial) + Number(d.entradas))}</span>
+                  <span className="sub">Le queda el {queda}% de lo recibido</span>
+                  <span className="entrada">Recibido: {cop(recibido)}</span>
                   <span>Gastado: {cop(d.salidas)}</span>
                 </div>
               </Link>

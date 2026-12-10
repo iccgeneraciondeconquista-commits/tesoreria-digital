@@ -15,6 +15,10 @@ export default function Login() {
           <h2>Tesorería de La Ceiba: <em>finanzas claras y en tiempo real.</em></h2>
           <p>Ingresos, gastos y saldos de cada departamento y ministerio en un solo lugar, con cada operación registrada.</p>
         </div>
+        <figure className="versiculo">
+          <blockquote>“Ahora bien, se requiere de los administradores, que cada uno sea hallado fiel.”</blockquote>
+          <figcaption>1 Corintios 4:2</figcaption>
+        </figure>
         <ul className="ventajas">
           <li><span><Icono nombre="grafica" tam={18} /></span>Saldos al día por departamento</li>
           <li><span><Icono nombre="escudo" tam={18} /></span>Auditoría de quién hizo cada cambio</li>
@@ -23,6 +27,8 @@ export default function Login() {
       </section>
       <section className="formulario-login">
         <form className="tarjeta" action={accion}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="arbol-login" src="/logo-ceiba.png" alt="" />
           <div>
             <h1>Bienvenido</h1>
             <span className="sub">Ingrese con el correo y la contraseña que le entregó Tesorería.</span>

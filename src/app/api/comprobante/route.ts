@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { crearCliente } from '@/lib/supabase/server';
 import { NOMBRE_TIPO } from '@/lib/tipos';
-import { Comprobante } from '@/lib/comprobante-pdf';
+import QRCode from 'qrcode';
+import { Comprobante, type Verificacion } from '@/lib/comprobante-pdf';
 
 export const runtime = 'nodejs';
 
@@ -63,11 +64,24 @@ export async function GET(req: NextRequest) {
   const entrada = m.naturaleza === 'entrada';
   const numero = `${entrada ? 'RC' : 'CE'}-${String(m.id).padStart(6, '0')}`;
   const [a, mm, dd] = m.fecha.split('-');
+  let verificacion: Verificacion | null = null;
+  const { data: codigo } = await supabase.rpc('codigo_comprobante', { p_id: m.id });
+  if (typeof codigo === 'string' && codigo) {
+    const url = `${req.nextUrl.origin}/verificar?n=${numero}&c=${codigo}`;
+    let qr: Buffer | null = null;
+    try {
+      qr = await QRCode.toBuffer(url, { margin: 1, width: 256, color: { dark: '#14384d', light: '#f1f6f8' } });
+    } catch {
+      qr = null;
+    }
+    verificacion = { codigo, url, qr };
+  }
   const bogota = (d: Date) => d.toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' });
   const pdf = await renderToBuffer(
     Comprobante({
       logo,
       generadoEn: bogota(new Date()),
+      verificacion,
       d: {
         numero,
         entrada,
