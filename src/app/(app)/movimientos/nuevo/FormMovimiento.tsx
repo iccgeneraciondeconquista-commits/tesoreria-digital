@@ -8,6 +8,8 @@ import { cop } from '@/lib/formato';
 type Dep = { id: number; nombre: string; disponible: number };
 type Cat = { id: number; nombre: string; tipo: string };
 type Cuenta = { id: number; nombre: string };
+export type Tercero = { documento: string; nombre: string; declarante: boolean; tipo_documento: string; dv: number | null };
+export type ConceptoRet = { clave: string; nombre: string; base_uvt: number; tarifa_declarante: number; tarifa_no_declarante: number };
 
 import { Icono } from '@/components/Icono';
 import { SoporteFoto } from '@/components/SoporteFoto';
@@ -26,6 +28,9 @@ export function FormMovimiento({
   categorias,
   cuentas,
   beneficiarios = [],
+  terceros = [],
+  conceptos = [],
+  uvt = 0,
   hoy,
   tipoInicial,
 }: {
@@ -33,6 +38,9 @@ export function FormMovimiento({
   categorias: Cat[];
   cuentas: Cuenta[];
   beneficiarios?: string[];
+  terceros?: Tercero[];
+  conceptos?: ConceptoRet[];
+  uvt?: number;
   hoy: string;
   tipoInicial?: string;
 }) {
@@ -40,12 +48,21 @@ export function FormMovimiento({
   const [tipo, setTipo] = useState(TIPOS.some((t) => t.v === tipoInicial) ? tipoInicial! : 'gasto');
   const [dep, setDep] = useState<number>(departamentos[0]?.id ?? 0);
   const [monto, setMonto] = useState('');
+  const [doc, setDoc] = useState('');
+  const [benef, setBenef] = useState('');
+  const [ret, setRet] = useState('');
 
   const valor = Number(monto.replace(/\D/g, '')) || 0;
   const disponible = departamentos.find((d) => d.id === dep)?.disponible ?? 0;
   const sale = tipo === 'gasto' || tipo === 'ajuste_salida' || tipo === 'traslado';
   const queda = sale ? disponible - valor : disponible + valor;
   const sobregiro = sale && tipo !== 'traslado' && queda < 0;
+  const docLimpio = doc.replace(/[^0-9A-Za-z]/g, '');
+  const tercero = terceros.find((t) => t.documento === docLimpio);
+  const concepto = conceptos.find((c) => c.clave === ret);
+  const base = concepto ? concepto.base_uvt * uvt : 0;
+  const tarifa = concepto ? (tercero && !tercero.declarante ? concepto.tarifa_no_declarante : concepto.tarifa_declarante) : 0;
+  const retiene = concepto && valor >= base ? Math.round((valor * tarifa) / 100) : 0;
   const cats = categorias.filter((c) => c.tipo === (tipo === 'ingreso' ? 'ingreso' : 'gasto'));
 
   if (departamentos.length === 0) {
@@ -142,12 +159,50 @@ export function FormMovimiento({
         </div>
       )}
       {sale && tipo !== 'traslado' && (
+        <div className="fila">
+          <div className="campo" style={{ flex: 2 }}>
+            <label htmlFor="beneficiario">¿A quién se le pagó? (persona, tienda o proveedor)</label>
+            <input id="beneficiario" name="beneficiario" list="lista-beneficiarios" placeholder="Ej. Panadería La Espiga" value={benef}
+              onChange={(e) => {
+                setBenef(e.target.value);
+                const t = terceros.find((x) => x.nombre.toLowerCase() === e.target.value.toLowerCase().trim());
+                if (t && !doc) setDoc(t.documento);
+              }} />
+            <datalist id="lista-beneficiarios">
+              {[...new Set([...terceros.map((t) => t.nombre), ...beneficiarios])].map((b) => <option key={b} value={b} />)}
+            </datalist>
+          </div>
+          <div className="campo" style={{ flex: 1 }}>
+            <label htmlFor="tercero_documento">NIT o cédula</label>
+            <input id="tercero_documento" name="tercero_documento" inputMode="numeric" list="lista-terceros" placeholder="Sin dígito de verificación" value={doc}
+              onChange={(e) => {
+                setDoc(e.target.value);
+                const t = terceros.find((x) => x.documento === e.target.value.replace(/[^0-9A-Za-z]/g, ''));
+                if (t) setBenef(t.nombre);
+              }} />
+            <datalist id="lista-terceros">
+              {terceros.map((t) => <option key={t.documento} value={t.documento}>{t.nombre}</option>)}
+            </datalist>
+            {tercero && <span className="sub">✓ {tercero.nombre}{tercero.dv !== null ? ` · DV ${tercero.dv}` : ''}</span>}
+          </div>
+        </div>
+      )}
+      {tipo === 'gasto' && conceptos.length > 0 && (
         <div className="campo">
-          <label htmlFor="beneficiario">¿A quién se le pagó? (persona, tienda o proveedor)</label>
-          <input id="beneficiario" name="beneficiario" list="lista-beneficiarios" placeholder="Ej. Panadería La Espiga" />
-          <datalist id="lista-beneficiarios">
-            {beneficiarios.map((b) => <option key={b} value={b} />)}
-          </datalist>
+          <label htmlFor="retencion">Retención en la fuente</label>
+          <select id="retencion" name="retencion" value={ret} onChange={(e) => setRet(e.target.value)}>
+            <option value="">No aplica</option>
+            {conceptos.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
+          </select>
+          {concepto && (
+            <div className={`aviso ${retiene ? 'ok' : ''}`} style={{ marginTop: 6 }}>
+              {!docLimpio
+                ? 'Escriba el NIT o la cédula de quien recibe el pago.'
+                : retiene
+                  ? <>Se retiene <strong>{cop(retiene)}</strong> ({String(tarifa).replace('.', ',')} %). Se le paga <strong>{cop(valor - retiene)}</strong>. La iglesia le paga la retención a la DIAN.</>
+                  : <>No se retiene: el valor no llega a la base de {cop(base)}.</>}
+            </div>
+          )}
         </div>
       )}
       <div className="campo">

@@ -18,6 +18,10 @@ type Fila = {
   motivo_anulacion: string | null;
   creado_en: string;
   beneficiario: string | null;
+  retencion_valor: number;
+  retencion_tarifa: number;
+  conceptos_retencion: { nombre: string } | null;
+  terceros: { nombre: string; documento: string; tipo_documento: string; dv: number | null } | null;
   departamentos: { nombre: string; eliminado: boolean } | null;
   categorias: { nombre: string } | null;
   cuentas: { nombre: string; tipo: string } | null;
@@ -38,7 +42,7 @@ export async function GET(req: NextRequest) {
   const { data: m } = await supabase
     .from('movimientos')
     .select(
-      'id, tipo, naturaleza, monto, fecha, descripcion, anulado_por, motivo_anulacion, creado_en, beneficiario, departamentos(nombre, eliminado), categorias(nombre), cuentas(nombre, tipo), perfiles!movimientos_creado_por_fkey(nombre)',
+      'id, tipo, naturaleza, monto, fecha, descripcion, anulado_por, motivo_anulacion, creado_en, beneficiario, retencion_valor, retencion_tarifa, conceptos_retencion(nombre), terceros(nombre, documento, tipo_documento, dv), departamentos(nombre, eliminado), categorias(nombre), cuentas(nombre, tipo), perfiles!movimientos_creado_por_fkey(nombre)',
     )
     .eq('id', id)
     .maybeSingle<Fila>();
@@ -92,8 +96,13 @@ export async function GET(req: NextRequest) {
         tipo: NOMBRE_TIPO[m.tipo] ?? m.tipo,
         tipoMov: m.tipo,
         tipoCuenta: m.cuentas?.tipo ?? null,
-        tercero: rec?.aportante ?? null,
-        terceroDoc: rec?.aportante_documento ? (Number(rec.aportante_documento) ? Number(rec.aportante_documento).toLocaleString('es-CO') : rec.aportante_documento) : null,
+        tercero: rec?.aportante ?? m.terceros?.nombre ?? null,
+        terceroDoc: rec?.aportante_documento
+          ? (Number(rec.aportante_documento) ? Number(rec.aportante_documento).toLocaleString('es-CO') : rec.aportante_documento)
+          : m.terceros
+            ? `${m.terceros.tipo_documento} ${Number(m.terceros.documento) ? Number(m.terceros.documento).toLocaleString('es-CO') : m.terceros.documento}${m.terceros.dv !== null ? `-${m.terceros.dv}` : ''}`
+            : null,
+        retencion: Number(m.retencion_valor) ? { valor: Number(m.retencion_valor), tarifa: Number(m.retencion_tarifa), concepto: m.conceptos_retencion?.nombre ?? '' } : null,
         culto: rec?.culto ?? null,
         categoria: m.categorias?.nombre ?? null,
         cuenta: m.cuentas?.nombre ?? null,

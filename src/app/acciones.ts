@@ -50,6 +50,8 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     p_categoria_id: Number(texto(d, 'categoria')) || null,
     p_sobregiro_autorizado_por: texto(d, 'autoriza') || null,
     p_beneficiario: texto(d, 'beneficiario') || null,
+    p_tercero_documento: tipo === 'gasto' || tipo === 'ajuste_salida' ? texto(d, 'tercero_documento') || null : null,
+    p_retencion: tipo === 'gasto' ? texto(d, 'retencion') || null : null,
   });
   if (error) return { ok: false, mensaje: mensajeError(error) };
 
@@ -320,4 +322,118 @@ export async function guardarDatosIglesia(_p: Resultado, d: FormData): Promise<R
   }
   revalidatePath('/admin');
   return { ok: true, mensaje: 'Datos guardados. Ya salen en los certificados.' };
+}
+
+// ---------- Impuestos DIAN: terceros, retención, UVT ----------
+export async function guardarTercero(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const datos = {
+    nombre: texto(d, 'nombre'),
+    tipo_documento: texto(d, 'tipo_documento') || 'CC',
+    documento: texto(d, 'documento').replace(/[^0-9A-Za-z]/g, ''),
+    declarante: texto(d, 'declarante') !== 'no',
+    direccion: texto(d, 'direccion') || null,
+    municipio: (texto(d, 'municipio') || '08001').replace(/\D/g, ''),
+    telefono: texto(d, 'telefono') || null,
+    correo: texto(d, 'correo') || null,
+  };
+  if (datos.nombre.length < 2) return { ok: false, mensaje: 'Escriba el nombre o la razón social.' };
+  if (datos.documento.length < 3) return { ok: false, mensaje: 'Escriba el NIT o la cédula (sin el dígito de verificación).' };
+  if (!/^[0-9]{5}$/.test(datos.municipio)) return { ok: false, mensaje: 'El código del municipio tiene 5 números (Barranquilla es 08001).' };
+  const id = Number(texto(d, 'id')) || null;
+  const { error } = id
+    ? await supabase.from('terceros').update(datos).eq('id', id)
+    : await supabase.from('terceros').insert(datos);
+  if (error) {
+    if (error.code === '23505') return { ok: false, mensaje: 'Ya hay un proveedor con ese NIT o cédula.' };
+    return { ok: false, mensaje: mensajeError(error) };
+  }
+  revalidatePath('/impuestos');
+  revalidatePath('/movimientos/nuevo');
+  return { ok: true, mensaje: id ? 'Proveedor actualizado.' : 'Proveedor agregado.' };
+}
+
+export async function guardarConceptoRetencion(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  const num = (k: string) => Number(texto(d, k).replace(',', '.'));
+  const datos = {
+    base_uvt: num('base_uvt'),
+    tarifa_declarante: num('tarifa_declarante'),
+    tarifa_no_declarante: num('tarifa_no_declarante'),
+    concepto_1001: texto(d, 'concepto_1001').replace(/\D/g, '') || '5016',
+    activo: texto(d, 'activo') !== 'no',
+  };
+  if ([datos.base_uvt, datos.tarifa_declarante, datos.tarifa_no_declarante].some((n) => !Number.isFinite(n) || n < 0 || n > 1000)) {
+    return { ok: false, mensaje: 'Revise la base y las tarifas.' };
+  }
+  const { error } = await supabase.from('conceptos_retencion').update(datos).eq('clave', texto(d, 'clave'));
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/impuestos');
+  return { ok: true, mensaje: 'Concepto guardado.' };
+}
+
+export async function guardarAjustesDian(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  for (const clave of ['uvt', 'exogena_cuantia_menor', 'exogena_concepto_1007']) {
+    const valor = Number(texto(d, clave).replace(/\D/g, ''));
+    if (clave === 'uvt' && !valor) return { ok: false, mensaje: 'Escriba el valor de la UVT.' };
+    const { error } = await supabase.from('ajustes').update({ valor }).eq('clave', clave);
+    if (error) return { ok: false, mensaje: mensajeError(error) };
+  }
+  revalidatePath('/impuestos');
+  revalidatePath('/movimientos/nuevo');
+  return { ok: true, mensaje: 'Guardado.' };
+}
+
+// ---------- Arqueo de caja ----------
+
+export async function registrarArqueo(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const detalle: Record<string, number> = {};
+  for (const den of [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50]) {
+    for (const tipo of ['b', 'm']) {
+      const n = Number(texto(d, `${tipo}${den}`).replace(/\D/g, '')) || 0;
+      if (n) detalle[String(den)] = (detalle[String(den)] ?? 0) + n;
+    }
+  }
+  if (Object.keys(detalle).length === 0) return { ok: false, mensaje: 'Escriba cuántos billetes o monedas hay.' };
+  const { data: id, error } = await supabase.rpc('registrar_arqueo', {
+    p_cuenta: Number(texto(d, 'cuenta')),
+    p_detalle: detalle,
+    p_nota: texto(d, 'nota') || null,
+  });
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/arqueo');
+  return { ok: true, mensaje: 'Arqueo guardado.', id: Number(id) };
+}
+
+// ---------- Campañas con meta ----------
+export async function guardarCampana(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const datos = {
+    nombre: texto(d, 'nombre'),
+    meta: pesos(d, 'meta'),
+    departamento_id: Number(texto(d, 'departamento')),
+    desde: texto(d, 'desde'),
+    hasta: texto(d, 'hasta') || null,
+    descripcion: texto(d, 'descripcion') || null,
+  };
+  if (datos.nombre.length < 2 || !datos.meta || !datos.departamento_id || !datos.desde) {
+    return { ok: false, mensaje: 'Complete nombre, meta, departamento y fecha de inicio.' };
+  }
+  const id = Number(texto(d, 'id')) || null;
+  const { error } = id ? await supabase.from('campanas').update(datos).eq('id', id) : await supabase.from('campanas').insert(datos);
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/campanas');
+  revalidatePath('/panel');
+  return { ok: true, mensaje: id ? 'Campaña actualizada.' : 'Campaña creada.' };
+}
+
+export async function cambiarEstadoCampana(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'pastor', 'tesorero');
+  const { error } = await supabase.from('campanas').update({ activo: texto(d, 'activo') === '1' }).eq('id', Number(texto(d, 'id')));
+  if (error) return { ok: false, mensaje: mensajeError(error) };
+  revalidatePath('/campanas');
+  revalidatePath('/panel');
+  return { ok: true, mensaje: 'Listo.' };
 }

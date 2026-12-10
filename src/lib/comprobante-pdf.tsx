@@ -1,7 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { cop } from './formato';
 import { pesosEnLetras } from './numero-letras';
-import { contrapartida, cuentaDinero } from './puc';
+import { contrapartida, cuentaDinero, cuentaRetencion } from './puc';
 
 const PETROLEO = '#14384d';
 const NARANJA = '#e0892c';
@@ -80,6 +80,7 @@ export type DatosComprobante = {
   tercero?: string | null;
   terceroDoc?: string | null;
   culto?: string | null;
+  retencion?: { valor: number; tarifa: number; concepto: string } | null;
 };
 
 export type Verificacion = { codigo: string; url: string; qr: Buffer | null };
@@ -108,7 +109,8 @@ export function Comprobante({ logo, d, generadoEn, verificacion }: { logo: Buffe
   const dinero = cuentaDinero(d.tipoCuenta, d.cuenta);
   const otra = contrapartida(d.tipoMov ?? (d.entrada ? 'ingreso' : 'gasto'), d.categoria, d.entrada);
   const terceroNombre = d.tercero ?? (d.entrada ? (d.contaron?.length ? `Ofrendas del culto${d.culto ? ` · ${d.culto}` : ''}` : null) : d.beneficiario ?? null);
-  const detalle = terceroNombre ? `${terceroNombre}${d.terceroDoc ? ` · C.C. ${d.terceroDoc}` : ''}` : d.departamento;
+  const detalle = terceroNombre ? `${terceroNombre}${d.terceroDoc ? ` · ${/^[A-Z]{2,3} /.test(d.terceroDoc) ? '' : 'C.C. '}${d.terceroDoc}` : ''}` : d.departamento;
+  const ret = !d.entrada && d.retencion?.valor ? d.retencion : null;
   // Ingreso: débito a caja/bancos y crédito al ingreso. Egreso: al revés.
   const asiento = d.entrada
     ? [
@@ -117,7 +119,8 @@ export function Comprobante({ logo, d, generadoEn, verificacion }: { logo: Buffe
       ]
     : [
         { cta: otra, det: detalle, deb: d.monto, cre: 0 },
-        { cta: dinero, det: d.departamento, deb: 0, cre: d.monto },
+        ...(ret ? [{ cta: cuentaRetencion(d.retencion!.concepto), det: `${terceroNombre ?? ''} · ${String(ret.tarifa).replace('.', ',')} %`, deb: 0, cre: ret.valor }] : []),
+        { cta: dinero, det: d.departamento, deb: 0, cre: d.monto - (ret?.valor ?? 0) },
       ];
   const efectivo = !d.tipoCuenta || d.tipoCuenta === 'efectivo';
 
@@ -160,6 +163,12 @@ export function Comprobante({ logo, d, generadoEn, verificacion }: { logo: Buffe
             <Dato et="La suma de (en letras)" flex={2.2}>{pesosEnLetras(d.monto)}</Dato>
             <Dato et="Valor" borde><Text style={s.valorGrande}>{cop(d.monto)}</Text></Dato>
           </View>
+          {ret && (
+            <View style={s.fila}>
+              <Dato et={`Retención en la fuente · ${ret.concepto} (${String(ret.tarifa).replace('.', ',')} %)`} flex={2.2}>{`Menos ${cop(ret.valor)}`}</Dato>
+              <Dato et="Neto pagado" borde><Text style={s.valorGrande}>{cop(d.monto - ret.valor)}</Text></Dato>
+            </View>
+          )}
           <View style={s.fila}>
             <Dato et="Por concepto de" flex={2.2}>{d.concepto}</Dato>
             <Dato et="Clase" borde>{d.categoria ? `${d.tipo} · ${d.categoria}` : d.tipo}</Dato>

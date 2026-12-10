@@ -594,3 +594,19 @@ html.oscuro .sugerencias { background: #13222e; border-color: #2a3f52; }
 html.oscuro .sugerencias li.resaltado, html.oscuro .sugerencias li:hover { background: rgba(224, 137, 44, 0.14); }
 .rejilla-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 860px) { .rejilla-datos { grid-template-columns: 1fr; } .rejilla-datos .campo { grid-column: 1 / -1 !important; } }
+
+/* ---------- v6: arqueo de caja y campañas ---------- */
+.denominaciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.denominacion { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo-suave, #f8fafc); }
+.denominacion span { font-weight: 700; color: var(--marino, #14384d); }
+.denominacion input { text-align: center; font-size: 18px; }
+.denominacion small { min-height: 16px; color: #64748b; font-size: 12px; }
+html.oscuro .denominacion { background: rgba(255,255,255,.04); }
+html.oscuro .denominacion span { color: #e2e8f0; }
+.campanas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.campana .meta { height: 14px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 6px; }
+.campana .meta > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #e0892c, #f5b264); }
+.campana.lograda .meta > div { background: linear-gradient(90deg, #15803d, #4ade80); }
+.campana .porcentaje { font-size: 28px; font-weight: 800; color: var(--marino, #14384d); }
+html.oscuro .campana .meta { background: rgba(255,255,255,.1); }
+html.oscuro .campana .porcentaje { color: #f1f5f9; }

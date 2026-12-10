@@ -21,3 +21,12 @@ export function contrapartida(tipoMov: string, categoria: string | null, entrada
   if (tipoMov === 'ajuste_salida') return { codigo: '531595', nombre: 'Gastos extraordinarios · ajustes' };
   return { codigo: '519595', nombre: `Gastos diversos${categoria ? ` · ${categoria}` : ''}` };
 }
+
+// Retención en la fuente por pagar (pasivo), según el concepto.
+export function cuentaRetencion(concepto: string): CuentaPUC {
+  const c = concepto.toLowerCase();
+  if (c.includes('honorario')) return { codigo: '236515', nombre: 'Retención en la fuente · Honorarios' };
+  if (c.includes('arriendo') || c.includes('alquiler')) return { codigo: '236530', nombre: 'Retención en la fuente · Arrendamientos' };
+  if (c.includes('compra')) return { codigo: '236540', nombre: 'Retención en la fuente · Compras' };
+  return { codigo: '236525', nombre: 'Retención en la fuente · Servicios' };
+}

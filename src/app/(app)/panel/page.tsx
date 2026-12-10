@@ -1,3 +1,4 @@
+import { TarjetaCampana, type FilaCampana } from '@/components/TarjetaCampana';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { obtenerSesion } from '@/lib/sesion';
@@ -38,6 +39,7 @@ export default async function Panel() {
         .order('fecha', { ascending: false })
         .limit(5)
     : { data: [] };
+  const { data: campanas } = await supabase.from('v_campanas').select('*').eq('activo', true).order('desde', { ascending: false }).limit(4).returns<FilaCampana[]>();
   const bajos = lista.filter((d) => Number(d.disponible) < saldoBajo);
   const estado = (d: Saldo) => (Number(d.disponible) < 0 ? 'negativo' : Number(d.disponible) < saldoBajo ? 'bajo' : 'ok');
 
@@ -178,6 +180,11 @@ export default async function Panel() {
           })}
         </div>
       </section>
+      {(campanas ?? []).length > 0 && (
+        <section className="campanas" aria-label="Campañas">
+          {(campanas ?? []).map((c) => <TarjetaCampana key={c.id} c={c} />)}
+        </section>
+      )}
       <section className="graficas">
         <div className="tarjeta">
           <div className="encabezado" style={{ marginBottom: 6 }}>
