@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!doc || !anio) return new NextResponse('Faltan datos', { status: 400 });
 
   // La seguridad de la base de datos solo deja ver la lista a Tesorería, pastor, auditor y administrador.
-  const [{ data: persona }, { data: recs }] = await Promise.all([
+  const [{ data: persona }, { data: recs }, { data: datos }] = await Promise.all([
     supabase.from('diezmantes').select('nombre, documento').eq('documento', doc).maybeSingle(),
     supabase
       .from('v_recaudos')
@@ -25,7 +25,9 @@ export async function GET(req: NextRequest) {
       .gte('fecha', `${anio}-01-01`)
       .lte('fecha', `${anio}-12-31`)
       .order('fecha'),
+    supabase.from('datos_iglesia').select('clave, valor'),
   ]);
+  const iglesia = Object.fromEntries((datos ?? []).map((d) => [d.clave as string, d.valor as string]));
   if (!persona) return new NextResponse('No encontrado', { status: 404 });
 
   let logo: Buffer | null = null;
@@ -42,12 +44,9 @@ export async function GET(req: NextRequest) {
       nombre: persona.nombre,
       documento: Number(persona.documento) ? Number(persona.documento).toLocaleString('es-CO') : persona.documento,
       anio,
-      aportes: (recs ?? []).map((r) => ({
-        fecha: r.fecha.split('-').reverse().join('/'),
-        culto: r.culto,
-        valor: Number(r.efectivo) + Number(r.transferencias),
-      })),
-      ciudadFecha: `${ahora.toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric' })}`,
+      total: (recs ?? []).reduce((t, r) => t + Number(r.efectivo) + Number(r.transferencias), 0),
+      fechaExpedicion: ahora.toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric' }),
+      iglesia,
       generadoEn: ahora.toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' }),
     }),
   );

@@ -2,6 +2,7 @@ import { exigirRol } from '@/lib/sesion';
 import { NOMBRE_ROL, type Perfil, type Rol } from '@/lib/tipos';
 import { actualizarUsuario, asignarDepartamento, cambiarEstadoDepartamento } from '@/app/admin-acciones';
 import { FormAlertas } from './FormAlertas';
+import { FormIglesia } from './FormIglesia';
 import { BotonResumen } from './BotonResumen';
 import { BotonEliminarDepartamento, BotonEliminarUsuario, BotonRestablecerClave, FormDepartamento, FormUsuario } from './Formularios';
 
@@ -14,6 +15,9 @@ export default async function Admin() {
     supabase.from('usuario_departamento').select('usuario_id, departamento_id'),
     supabase.from('ajustes').select('clave, valor'),
   ]);
+  const { data: iglesia } = await supabase.from('datos_iglesia').select('clave, valor');
+  const datosIglesia = Object.fromEntries((iglesia ?? []).map((d) => [d.clave as string, d.valor as string]));
+  const faltan = ['nit', 'ciudad', 'resolucion', 'finalidad', 'contador_nombre', 'contador_tp'].filter((k) => !datosIglesia[k]).length;
   const ajuste = (k: string) => Number((ajustes ?? []).find((a) => a.clave === k)?.valor ?? 0);
   const listaDeps = deps ?? [];
   const activos = listaDeps.filter((d) => d.activo);
@@ -25,6 +29,14 @@ export default async function Admin() {
         <span className="sub">Departamentos, usuarios y copia de seguridad</span>
         <h1>Administración</h1>
       </div>
+
+      <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} id="datos-iglesia">
+        <h2>Datos de la iglesia y del contador</h2>
+        <span className="sub">
+          Salen en el certificado de donaciones.{faltan > 0 && <strong style={{ color: '#c56a12' }}> Faltan {faltan} datos: mientras tanto el certificado muestra “pendiente”.</strong>}
+        </span>
+        <FormIglesia datos={datosIglesia} />
+      </section>
 
       <section className="tarjeta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Alertas</h2>

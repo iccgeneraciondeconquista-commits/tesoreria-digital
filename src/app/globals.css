@@ -592,3 +592,5 @@ html.oscuro .soporte-elegido { border-color: #2a3f52; }
 .inicial-sug { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: #14384d; color: #fff; font-weight: 700; }
 html.oscuro .sugerencias { background: #13222e; border-color: #2a3f52; }
 html.oscuro .sugerencias li.resaltado, html.oscuro .sugerencias li:hover { background: rgba(224, 137, 44, 0.14); }
+.rejilla-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .rejilla-datos { grid-template-columns: 1fr; } .rejilla-datos .campo { grid-column: 1 / -1 !important; } }

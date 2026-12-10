@@ -308,3 +308,16 @@ export async function cambiarEstadoDiezmante(_p: Resultado, d: FormData): Promis
   revalidatePath('/ofrendas');
   return { ok: true, mensaje: 'Listo.' };
 }
+
+// ---------- Datos legales de la iglesia (certificados) ----------
+const CLAVES_IGLESIA = ['nombre_legal', 'nit', 'ciudad', 'resolucion', 'finalidad', 'contador_nombre', 'contador_cedula', 'contador_tp'] as const;
+
+export async function guardarDatosIglesia(_p: Resultado, d: FormData): Promise<Resultado> {
+  const { supabase } = await exigirRol('admin', 'tesorero');
+  for (const clave of CLAVES_IGLESIA) {
+    const { error } = await supabase.from('datos_iglesia').update({ valor: texto(d, clave) }).eq('clave', clave);
+    if (error) return { ok: false, mensaje: mensajeError(error) };
+  }
+  revalidatePath('/admin');
+  return { ok: true, mensaje: 'Datos guardados. Ya salen en los certificados.' };
+}
