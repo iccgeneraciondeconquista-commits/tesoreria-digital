@@ -1,3 +1,4 @@
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { Icono } from '@/components/Icono';
 import { BotonTema } from '@/components/BotonTema';
 import { MenuEnlaces, MenuMovil, type Enlace } from '@/components/MenuEnlaces';
@@ -29,7 +30,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     { href: '/campanas', texto: 'Campañas', icono: 'estrella', grupo: 'Consultas' },
     ...(veTodo ? [{ href: '/cuentas', texto: 'Caja y banco', icono: 'banco', grupo: 'Control' }] : []),
     ...(veTodo ? [{ href: '/arqueo', texto: 'Arqueo de caja', icono: 'billetera', grupo: 'Control' }] : []),
-    ...(veTodo ? [{ href: '/impuestos', texto: 'Impuestos DIAN', icono: 'certificado', grupo: 'Control' }] : []),
+    ...(veTodo && IMPUESTOS_ACTIVO ? [{ href: '/impuestos', texto: 'Impuestos DIAN', icono: 'certificado', grupo: 'Control' }] : []),
     ...(veTodo ? [{ href: '/cierres', texto: 'Cierres mensuales', icono: 'candado', grupo: 'Control' }] : []),
     ...(veTodo ? [{ href: '/auditoria', texto: 'Auditoría', icono: 'escudo', grupo: 'Control' }] : []),
     ...(r === 'admin' || r === 'tesorero' ? [{ href: '/admin', texto: 'Administración', icono: 'ajustes', grupo: 'Ajustes' }] : []),

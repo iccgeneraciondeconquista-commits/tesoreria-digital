@@ -1,3 +1,4 @@
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { redirect } from 'next/navigation';
 import { exigirRol } from '@/lib/sesion';
 import { FormMovimiento } from './FormMovimiento';
@@ -34,7 +35,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
           cuentas={cuentas ?? []}
           beneficiarios={[...new Set((benef ?? []).map((b) => b.beneficiario as string))].slice(0, 100)}
           terceros={terceros ?? []}
-          conceptos={(conceptos ?? []).map((c) => ({ ...c, base_uvt: Number(c.base_uvt), tarifa_declarante: Number(c.tarifa_declarante), tarifa_no_declarante: Number(c.tarifa_no_declarante) }))}
+          conceptos={(IMPUESTOS_ACTIVO ? conceptos ?? [] : []).map((c) => ({ ...c, base_uvt: Number(c.base_uvt), tarifa_declarante: Number(c.tarifa_declarante), tarifa_no_declarante: Number(c.tarifa_no_declarante) }))}
           uvt={Number(uvt?.valor ?? 0)}
           hoy={hoyBogota()}
           tipoFijo="saldo_inicial"

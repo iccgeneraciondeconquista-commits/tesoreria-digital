@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { exigirRol } from '@/lib/sesion';
 import { cop, hoyBogota, MESES } from '@/lib/formato';
 import { Icono } from '@/components/Icono';
@@ -6,6 +8,7 @@ import { FormTercero, FormAjustesDian, FilaConcepto, type TerceroFila, type Conc
 type Ret = { fecha: string; monto: number; retencion_valor: number; retencion_concepto: string | null; tercero_id: number | null };
 
 export default async function Impuestos({ searchParams }: { searchParams: Promise<{ anio?: string; editar?: string }> }) {
+  if (!IMPUESTOS_ACTIVO) redirect('/panel');
   const f = await searchParams;
   const { supabase, perfil } = await exigirRol('admin', 'pastor', 'tesorero', 'auditor');
   const puedeEditar = perfil.rol !== 'auditor';

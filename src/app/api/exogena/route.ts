@@ -1,3 +1,4 @@
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { NextResponse, type NextRequest } from 'next/server';
 import ExcelJS from 'exceljs';
 import { crearCliente } from '@/lib/supabase/server';
@@ -45,6 +46,7 @@ function hoja(libro: ExcelJS.Workbook, nombre: string, filas: (string | number |
 
 // Borrador de información exógena (formatos 1001 y 1007) para que el contador lo revise y lo cargue en el prevalidador.
 export async function GET(req: NextRequest) {
+  if (!IMPUESTOS_ACTIVO) return new Response('No disponible por ahora.', { status: 404 });
   const supabase = await crearCliente();
   const {
     data: { user },

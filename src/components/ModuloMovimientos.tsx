@@ -1,3 +1,4 @@
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { obtenerSesion } from '@/lib/sesion';
 import { SELECT_MOVIMIENTO } from '@/lib/consultas';
 import { cop, hoyBogota } from '@/lib/formato';
@@ -94,7 +95,7 @@ export async function ModuloMovimientos({ tipo }: { tipo: 'ingreso' | 'gasto' })
           cuentas={cuentas ?? []}
           beneficiarios={[...new Set((benef ?? []).map((b) => b.beneficiario as string))].slice(0, 100)}
           terceros={terceros ?? []}
-          conceptos={(conceptos ?? []).map((c) => ({ ...c, base_uvt: Number(c.base_uvt), tarifa_declarante: Number(c.tarifa_declarante), tarifa_no_declarante: Number(c.tarifa_no_declarante) }))}
+          conceptos={(IMPUESTOS_ACTIVO ? conceptos ?? [] : []).map((c) => ({ ...c, base_uvt: Number(c.base_uvt), tarifa_declarante: Number(c.tarifa_declarante), tarifa_no_declarante: Number(c.tarifa_no_declarante) }))}
           uvt={Number(uvt?.valor ?? 0)}
           hoy={hoy}
         />

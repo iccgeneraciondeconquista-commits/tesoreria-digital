@@ -1,5 +1,6 @@
 'use server';
 
+import { IMPUESTOS_ACTIVO } from '@/lib/funciones';
 import { revalidatePath } from 'next/cache';
 import { exigirRol, mensajeError, obtenerSesion } from '@/lib/sesion';
 
@@ -51,7 +52,7 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     p_sobregiro_autorizado_por: texto(d, 'autoriza') || null,
     p_beneficiario: texto(d, 'beneficiario') || null,
     p_tercero_documento: tipo === 'gasto' || tipo === 'ajuste_salida' ? texto(d, 'tercero_documento') || null : null,
-    p_retencion: tipo === 'gasto' ? texto(d, 'retencion') || null : null,
+    p_retencion: IMPUESTOS_ACTIVO && tipo === 'gasto' ? texto(d, 'retencion') || null : null,
     p_declarante: tipo === 'gasto' && texto(d, 'retencion') && texto(d, 'declarante')
       ? texto(d, 'declarante') === 'si'
       : null,
