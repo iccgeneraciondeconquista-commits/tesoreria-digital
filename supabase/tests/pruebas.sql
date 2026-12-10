@@ -533,5 +533,27 @@ begin
   assert n = 0, 'código falso no verifica';
   raise notice 'Prueba 22 OK';
 end $$;
+-- 23. Lista de diezmantes: se guarda la persona al registrar y no se repite.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare r bigint;
+begin
+  assert (select count(*) from public.diezmantes where documento = '52111222') = 1, 'diezmante creado';
+  r := public.registrar_recaudo(2, date '2027-06-30', 'Domingo mañana', 'Diezmos', 70000, caja, 0, null, p_aportante => 'Marta Ruiz', p_documento => '52111222');
+  assert (select count(*) from public.diezmantes where documento = '52111222') = 1, 'no se duplica';
+  assert (select diezmante_id from public.recaudos where id = r) = (select id from public.diezmantes where documento = '52111222'), 'recaudo enlazado';
+  insert into public.diezmantes (nombre, documento, telefono) values ('Juan Pérez', '80123456', '3001234567');
+  update public.diezmantes set telefono = '3109876543' where documento = '80123456';
+end $$;
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+do $$
+begin
+  assert (select count(*) from public.diezmantes) = 0, 'el líder no ve las cédulas';
+end $$;
+reset role;
 
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
