@@ -17,10 +17,7 @@ import { SoporteFoto } from '@/components/SoporteFoto';
 const TIPOS = [
   { v: 'gasto', t: 'Gasto', d: 'Pago o compra', i: 'abajo', c: 'naranja' },
   { v: 'ingreso', t: 'Ingreso', d: 'Dinero que entra', i: 'arriba', c: 'verde' },
-  { v: 'traslado', t: 'Traslado', d: 'De un departamento a otro', i: 'flechas', c: 'azul' },
   { v: 'saldo_inicial', t: 'Saldo inicial', d: 'Con cuánto empieza', i: 'billetera', c: 'marino' },
-  { v: 'ajuste_entrada', t: 'Ajuste a favor', d: 'Corrige sumando', i: 'mas', c: 'verde' },
-  { v: 'ajuste_salida', t: 'Ajuste en contra', d: 'Corrige restando', i: 'alerta', c: 'rojo' },
 ];
 
 export function FormMovimiento({
