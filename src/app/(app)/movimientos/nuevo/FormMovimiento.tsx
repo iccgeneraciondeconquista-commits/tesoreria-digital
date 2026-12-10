@@ -14,6 +14,8 @@ export type ConceptoRet = { clave: string; nombre: string; base_uvt: number; tar
 import { Icono } from '@/components/Icono';
 import { SoporteFoto } from '@/components/SoporteFoto';
 
+const CATS_INGRESO = ['Actividad o evento', 'Ofrenda', 'Donación', 'Otro ingreso'];
+
 const TIPOS = [
   { v: 'gasto', t: 'Gasto', d: 'Pago o compra', i: 'abajo', c: 'naranja' },
   { v: 'ingreso', t: 'Ingreso', d: 'Dinero que entra', i: 'arriba', c: 'verde' },
@@ -60,7 +62,10 @@ export function FormMovimiento({
   const base = concepto ? concepto.base_uvt * uvt : 0;
   const tarifa = concepto ? (tercero && !tercero.declarante ? concepto.tarifa_no_declarante : concepto.tarifa_declarante) : 0;
   const retiene = concepto && valor >= base ? Math.round((valor * tarifa) / 100) : 0;
-  const cats = categorias.filter((c) => c.tipo === (tipo === 'ingreso' ? 'ingreso' : 'gasto'));
+  // En ingresos solo se muestran estas; diezmos y ofrendas especiales se registran en Ofrendas y diezmos.
+  const cats = categorias.filter((c) =>
+    tipo === 'ingreso' ? c.tipo === 'ingreso' && CATS_INGRESO.includes(c.nombre) : c.tipo === 'gasto',
+  );
 
   if (departamentos.length === 0) {
     return <p>Primero cree los departamentos en Administración.</p>;
