@@ -52,6 +52,9 @@ export async function registrarMovimiento(_p: Resultado, d: FormData): Promise<R
     p_beneficiario: texto(d, 'beneficiario') || null,
     p_tercero_documento: tipo === 'gasto' || tipo === 'ajuste_salida' ? texto(d, 'tercero_documento') || null : null,
     p_retencion: tipo === 'gasto' ? texto(d, 'retencion') || null : null,
+    p_declarante: tipo === 'gasto' && texto(d, 'retencion') && texto(d, 'declarante')
+      ? texto(d, 'declarante') === 'si'
+      : null,
   });
   if (error) return { ok: false, mensaje: mensajeError(error) };
 

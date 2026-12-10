@@ -52,6 +52,8 @@ export function FormMovimiento({
   const [doc, setDoc] = useState('');
   const [benef, setBenef] = useState('');
   const [ret, setRet] = useState('');
+  // '' = todavía no se ha elegido; se llena solo si el proveedor ya existe o si es un NIT (empresa).
+  const [decl, setDecl] = useState<'' | 'si' | 'no'>('');
 
   const valor = Number(monto.replace(/\D/g, '')) || 0;
   const disponible = departamentos.find((d) => d.id === dep)?.disponible ?? 0;
@@ -62,8 +64,9 @@ export function FormMovimiento({
   const tercero = terceros.find((t) => t.documento === docLimpio);
   const concepto = conceptos.find((c) => c.clave === ret);
   const base = concepto ? concepto.base_uvt * uvt : 0;
-  const tarifa = concepto ? (tercero && !tercero.declarante ? concepto.tarifa_no_declarante : concepto.tarifa_declarante) : 0;
-  const retiene = concepto && valor >= base ? Math.round((valor * tarifa) / 100) : 0;
+  const declara = decl === 'si' ? true : decl === 'no' ? false : null;
+  const tarifa = concepto && declara !== null ? (declara ? concepto.tarifa_declarante : concepto.tarifa_no_declarante) : 0;
+  const retiene = concepto && declara !== null && valor >= base ? Math.round((valor * tarifa) / 100) : 0;
   // En ingresos solo se muestran estas; diezmos y ofrendas especiales se registran en Ofrendas y diezmos.
   const cats = categorias.filter((c) =>
     tipo === 'ingreso' ? c.tipo === 'ingreso' && CATS_INGRESO.includes(c.nombre) : c.tipo === 'gasto',
@@ -174,7 +177,7 @@ export function FormMovimiento({
               onChange={(e) => {
                 setBenef(e.target.value);
                 const t = terceros.find((x) => x.nombre.toLowerCase() === e.target.value.toLowerCase().trim());
-                if (t && !doc) setDoc(t.documento);
+                if (t && !doc) { setDoc(t.documento); setDecl(t.declarante ? 'si' : 'no'); }
               }} />
             <datalist id="lista-beneficiarios">
               {[...new Set([...terceros.map((t) => t.nombre), ...beneficiarios])].map((b) => <option key={b} value={b} />)}
@@ -185,8 +188,10 @@ export function FormMovimiento({
             <input id="tercero_documento" name="tercero_documento" inputMode="numeric" list="lista-terceros" placeholder="Sin dígito de verificación" value={doc}
               onChange={(e) => {
                 setDoc(e.target.value);
-                const t = terceros.find((x) => x.documento === e.target.value.replace(/[^0-9A-Za-z]/g, ''));
-                if (t) setBenef(t.nombre);
+                const limpio = e.target.value.replace(/[^0-9A-Za-z]/g, '');
+                const t = terceros.find((x) => x.documento === limpio);
+                if (t) { setBenef(t.nombre); setDecl(t.declarante ? 'si' : 'no'); }
+                else setDecl(/^[89][0-9]{8}$/.test(limpio) ? 'si' : '');
               }} />
             <datalist id="lista-terceros">
               {terceros.map((t) => <option key={t.documento} value={t.documento}>{t.nombre}</option>)}
@@ -203,10 +208,23 @@ export function FormMovimiento({
             {conceptos.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
           </select>
           {concepto && (
+            <div className="campo" style={{ marginTop: 8 }}>
+              <label htmlFor="declarante">¿Quien recibe el pago declara renta?</label>
+              <select id="declarante" name="declarante" value={decl} required onChange={(e) => setDecl(e.target.value as '' | 'si' | 'no')}>
+                <option value="" disabled>Elija una opción</option>
+                <option value="si">Sí, es declarante ({String(concepto.tarifa_declarante).replace('.', ',')} %)</option>
+                <option value="no">No es declarante ({String(concepto.tarifa_no_declarante).replace('.', ',')} %)</option>
+              </select>
+              <span className="sub">Las empresas (NIT) casi siempre declaran. Si es una persona, pregúntele o mire su RUT.</span>
+            </div>
+          )}
+          {concepto && (
             <div className={`aviso ${retiene ? 'ok' : ''}`} style={{ marginTop: 6 }}>
               {!docLimpio
                 ? 'Escriba el NIT o la cédula de quien recibe el pago.'
-                : retiene
+                : declara === null
+                  ? 'Elija si quien recibe el pago declara renta para saber la tarifa.'
+                  : retiene
                   ? <>Se retiene <strong>{cop(retiene)}</strong> ({String(tarifa).replace('.', ',')} %). Se le paga <strong>{cop(valor - retiene)}</strong>. La iglesia le paga la retención a la DIAN.</>
                   : <>No se retiene: el valor no llega a la base de {cop(base)}.</>}
             </div>
