@@ -517,4 +517,21 @@ begin
 end $$;
 reset role;
 
+
+-- 22. Código de verificación de comprobantes
+do $$
+declare m bigint; c text; n int;
+begin
+  select id into m from public.movimientos where tipo <> 'reverso' order by id limit 1;
+  c := public._codigo_movimiento(m);
+  assert c ~ '^[0-9A-F]{5}-[0-9A-F]{5}$', 'formato del código';
+  select count(*) into n from public.verificar_comprobante('XX-' || m, c);
+  assert n = 0, 'prefijo equivocado no verifica';
+  select count(*) into n from public.verificar_comprobante(lpad(m::text, 6, '0'), lower(c));
+  assert n = 1, 'código correcto verifica';
+  select count(*) into n from public.verificar_comprobante(m::text, 'AAAAA-BBBBB');
+  assert n = 0, 'código falso no verifica';
+  raise notice 'Prueba 22 OK';
+end $$;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
