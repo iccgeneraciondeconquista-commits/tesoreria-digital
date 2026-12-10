@@ -556,4 +556,17 @@ begin
 end $$;
 reset role;
 
+-- 24. Datos de la iglesia: el tesorero los edita, el líder solo los ve.
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+update public.datos_iglesia set valor = '900.123.456-7' where clave = 'nit';
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+update public.datos_iglesia set valor = 'X' where clave = 'nit';
+do $$ begin
+  assert (select valor from public.datos_iglesia where clave = 'nit') = '900.123.456-7', 'el líder no puede cambiar el NIT';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

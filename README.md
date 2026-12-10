@@ -75,7 +75,7 @@ npm run build
 
 ```bash
 createdb tesoreria_pruebas
-cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/migrations/0004_permisos_registro.sql supabase/migrations/0005_contrasenas.sql supabase/migrations/0006_saldos_sin_eliminados.sql supabase/migrations/0007_departamentos.sql supabase/migrations/0008_cuentas.sql supabase/migrations/0009_reabrir_admin.sql supabase/migrations/0010_eliminar_cierre.sql supabase/migrations/0011_importar.sql supabase/migrations/0012_siguiente_nivel.sql supabase/migrations/0013_diezmo_persona.sql supabase/migrations/0014_verificar_comprobante.sql supabase/migrations/0015_diezmantes.sql supabase/tests/pruebas.sql \
+cat supabase/tests/stub_supabase.sql supabase/migrations/0001_esquema.sql supabase/migrations/0003_usuarios.sql supabase/migrations/0004_permisos_registro.sql supabase/migrations/0005_contrasenas.sql supabase/migrations/0006_saldos_sin_eliminados.sql supabase/migrations/0007_departamentos.sql supabase/migrations/0008_cuentas.sql supabase/migrations/0009_reabrir_admin.sql supabase/migrations/0010_eliminar_cierre.sql supabase/migrations/0011_importar.sql supabase/migrations/0012_siguiente_nivel.sql supabase/migrations/0013_diezmo_persona.sql supabase/migrations/0014_verificar_comprobante.sql supabase/migrations/0015_diezmantes.sql supabase/migrations/0016_datos_iglesia.sql supabase/tests/pruebas.sql \
   | psql -d tesoreria_pruebas -v ON_ERROR_STOP=1
 ```
 
