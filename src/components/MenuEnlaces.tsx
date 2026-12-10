@@ -68,7 +68,7 @@ export function MenuMovil({ principales, enlaces, nombre, rol, iniciales }: {
       <nav className="tabs-movil" aria-label="Menú del celular">
         {a && item(a)}
         {b && item(b)}
-        {c && item(c, true)}
+        {c && item(c, c.icono === 'mas')}
         {d && item(d)}
         <button type="button" className={abierto ? 'activo' : ''} onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
           <span className="ico"><Icono nombre={abierto ? 'cerrar' : 'menu'} tam={22} /></span>

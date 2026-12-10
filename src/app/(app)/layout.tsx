@@ -12,12 +12,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const inicio: Enlace = veTodo
     ? { href: '/panel', texto: 'Panel general', icono: 'panel', grupo: 'Principal', corto: 'Inicio' }
     : { href: '/', texto: 'Mi departamento', icono: 'casa', grupo: 'Principal', corto: 'Inicio' };
-  const registrar: Enlace = { href: '/movimientos/nuevo', texto: 'Registrar movimiento', icono: 'mas', grupo: 'Principal', corto: 'Registrar' };
+  const ingresos: Enlace = { href: '/ingresos', texto: 'Ingresos', icono: 'arriba', grupo: 'Principal', corto: 'Ingresos' };
+  const gastos: Enlace = { href: '/gastos', texto: 'Gastos', icono: 'abajo', grupo: 'Principal', corto: 'Gastos' };
   const ofrendas: Enlace = { href: '/ofrendas', texto: 'Ofrendas y diezmos', icono: 'regalo', grupo: 'Principal', corto: 'Ofrendas' };
   const historial: Enlace = { href: '/historial', texto: 'Historial', icono: 'historial', grupo: 'Consultas' };
   const enlaces: Enlace[] = [
     inicio,
-    registrar,
+    ingresos,
+    gastos,
     ofrendas,
     historial,
     { href: '/buscar', texto: 'Buscar', icono: 'lupa', grupo: 'Consultas' },
@@ -77,7 +79,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         <span className="avatar" title={perfil.nombre}>{iniciales || '?'}</span>
       </header>
       <main className="contenido">{children}</main>
-      <MenuMovil principales={[inicio, ofrendas, registrar, historial]} enlaces={enlaces} nombre={perfil.nombre} rol={NOMBRE_ROL[r]} iniciales={iniciales} />
+      <MenuMovil principales={[inicio, ingresos, gastos, ofrendas]} enlaces={enlaces} nombre={perfil.nombre} rol={NOMBRE_ROL[r]} iniciales={iniciales} />
     </div>
   );
 }

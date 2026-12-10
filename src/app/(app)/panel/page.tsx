@@ -100,7 +100,7 @@ export default async function Panel() {
         </div>
         <div className="fila">
           <a className="boton secundario" href="/api/exportar?tipo=saldos"><Icono nombre="descarga" tam={18} />Exportar a Excel</a>
-          <Link className="boton solo-pc" href="/movimientos/nuevo"><Icono nombre="mas" tam={18} />Registrar movimiento</Link>
+          <Link className="boton solo-pc" href="/gastos"><Icono nombre="mas" tam={18} />Registrar gasto</Link>
         </div>
       </div>
       <section className="cifras">
@@ -126,8 +126,8 @@ export default async function Panel() {
         </div>
       </section>
       <section className="accesos" aria-label="Accesos rápidos">
-        <Link href="/movimientos/nuevo?tipo=gasto" className="acceso a-naranja"><span className="ico"><Icono nombre="abajo" /></span><span><strong>Registrar gasto</strong><small>Pago o compra</small></span></Link>
-        <Link href="/movimientos/nuevo?tipo=ingreso" className="acceso a-verde"><span className="ico"><Icono nombre="arriba" /></span><span><strong>Registrar ingreso</strong><small>Dinero que entra</small></span></Link>
+        <Link href="/gastos" className="acceso a-naranja"><span className="ico"><Icono nombre="abajo" /></span><span><strong>Registrar gasto</strong><small>Pago o compra</small></span></Link>
+        <Link href="/ingresos" className="acceso a-verde"><span className="ico"><Icono nombre="arriba" /></span><span><strong>Registrar ingreso</strong><small>Dinero que entra</small></span></Link>
         <Link href="/ofrendas" className="acceso a-azul"><span className="ico"><Icono nombre="regalo" /></span><span><strong>Ofrenda o diezmo</strong><small>Lo del culto</small></span></Link>
         <Link href="/reportes" className="acceso a-marino"><span className="ico"><Icono nombre="grafica" /></span><span><strong>Ver reportes</strong><small>Gráficas y PDF</small></span></Link>
       </section>

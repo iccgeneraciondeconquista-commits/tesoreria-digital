@@ -1,9 +1,13 @@
+import { redirect } from 'next/navigation';
 import { exigirRol } from '@/lib/sesion';
 import { FormMovimiento } from './FormMovimiento';
 import { hoyBogota } from '@/lib/formato';
 
 export default async function NuevoMovimiento({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const { tipo } = await searchParams;
+  // Ingresos y gastos tienen su propio módulo; aquí solo queda el saldo inicial.
+  if (tipo === 'ingreso') redirect('/ingresos');
+  if (tipo !== 'saldo_inicial') redirect('/gastos');
   const { supabase } = await exigirRol('admin', 'pastor', 'tesorero', 'lider', 'auditor');
   const [{ data: deps }, { data: cats }, { data: cuentas }, { data: benef }, { data: terceros }, { data: conceptos }, { data: uvt }] = await Promise.all([
     supabase.from('v_saldos').select('departamento_id, nombre, disponible').eq('activo', true).order('nombre'),
@@ -18,8 +22,8 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
     <>
       <div className="encabezado">
         <div>
-          <span className="sub">Movimientos</span>
-          <h1>Registrar movimiento</h1>
+          <span className="sub">Con cuánto empieza cada departamento</span>
+          <h1>Saldo inicial</h1>
         </div>
         <a className="boton secundario" href="/movimientos/importar">Subir varios desde Excel</a>
       </div>
@@ -33,7 +37,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
           conceptos={(conceptos ?? []).map((c) => ({ ...c, base_uvt: Number(c.base_uvt), tarifa_declarante: Number(c.tarifa_declarante), tarifa_no_declarante: Number(c.tarifa_no_declarante) }))}
           uvt={Number(uvt?.valor ?? 0)}
           hoy={hoyBogota()}
-          tipoInicial={tipo}
+          tipoFijo="saldo_inicial"
         />
       </section>
     </>

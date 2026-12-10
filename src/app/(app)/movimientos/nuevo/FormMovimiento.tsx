@@ -32,6 +32,7 @@ export function FormMovimiento({
   uvt = 0,
   hoy,
   tipoInicial,
+  tipoFijo,
 }: {
   departamentos: Dep[];
   categorias: Cat[];
@@ -42,9 +43,10 @@ export function FormMovimiento({
   uvt?: number;
   hoy: string;
   tipoInicial?: string;
+  tipoFijo?: 'gasto' | 'ingreso' | 'saldo_inicial';
 }) {
   const [r, accion, enviando] = useActionState(registrarMovimiento, null);
-  const [tipo, setTipo] = useState(TIPOS.some((t) => t.v === tipoInicial) ? tipoInicial! : 'gasto');
+  const [tipo, setTipo] = useState(tipoFijo ?? (TIPOS.some((t) => t.v === tipoInicial) ? tipoInicial! : 'gasto'));
   const [dep, setDep] = useState<number>(departamentos[0]?.id ?? 0);
   const [monto, setMonto] = useState('');
   const [doc, setDoc] = useState('');
@@ -79,6 +81,9 @@ export function FormMovimiento({
           Descargar comprobante en PDF
         </a>
       )}
+      {tipoFijo ? (
+        <input type="hidden" name="tipo" value={tipoFijo} />
+      ) : (
       <fieldset className="campo selector">
         <legend>¿Qué va a registrar?</legend>
         <div className="opciones-tipo">
@@ -91,6 +96,7 @@ export function FormMovimiento({
           ))}
         </div>
       </fieldset>
+      )}
       <div className="campo">
         <label htmlFor="departamento">{tipo === 'traslado' ? 'Departamento que envía' : 'Departamento'}</label>
         <select id="departamento" name="departamento" value={dep} onChange={(e) => setDep(Number(e.target.value))}>
