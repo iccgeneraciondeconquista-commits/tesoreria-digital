@@ -654,4 +654,24 @@ begin
 end $$;
 reset role;
 
+-- 27. Retención según declarante o no (0019)
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+set role authenticated;
+do $$
+declare caja bigint := (select id from public.cuentas where tipo = 'efectivo');
+declare m bigint;
+begin
+  -- Persona nueva NO declarante con honorarios: 11 %
+  m := public.registrar_movimiento_cuenta(2, 'gasto', 1000000, date '2027-07-05', 'Honorarios', caja,
+    p_beneficiario => 'Juan Pérez', p_tercero_documento => '1234567', p_retencion => 'honorarios_pn', p_declarante => false);
+  assert (select retencion_valor from public.movimientos where id = m) = 110000, 'no declarante 11 %';
+  assert not (select declarante from public.terceros where documento = '1234567'), 'queda guardado como no declarante';
+  -- La misma persona ahora dice que sí declara: 10 % y se actualiza
+  m := public.registrar_movimiento_cuenta(2, 'gasto', 1000000, date '2027-07-06', 'Honorarios', caja,
+    p_tercero_documento => '1234567', p_retencion => 'honorarios_pn', p_declarante => true);
+  assert (select retencion_valor from public.movimientos where id = m) = 100000, 'declarante 10 %';
+  assert (select declarante from public.terceros where documento = '1234567'), 'se actualiza a declarante';
+end $$;
+reset role;
+
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
